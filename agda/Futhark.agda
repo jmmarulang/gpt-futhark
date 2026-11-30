@@ -45,21 +45,21 @@ module _ where
   Mem = (String → String) ×_
 
   Futᵇ : BT → Set
-  Futᵇ ℝ     = Mem String
+  Futᵇ ℝ     = String
   Futᵇ (ℙ s) = Ix s
 
   F : Set → Set
-  F X = State ℕ X
+  F X = State ℕ (Mem X)
 
   data Fut : IS → Set where
     full  : (Ix s → F $ Futᵇ B) → Fut (ar′ s B)
-    part′ : (Ix s → F $ Mem $ (Fut $ ar p)) → (s Ar.⊗ p) ≡ r → Fut (ar r)
+    part′ : (Ix s → F $ Fut $ ar p) → (s Ar.⊗ p) ≡ r → Fut (ar r)
 
-  part : (Ix s → F $ Mem $ (Fut $ ar p)) → Fut (ar (s Ar.⊗ p))
+  part : (Ix s → F $ Fut $ ar p) → Fut (ar (s Ar.⊗ p))
   part f = part′ f refl
 
   index : Ix s → Fut (ix s)
-  index i = full λ _ → return i
+  index i = full (λ _ → return (id , i))
 
   Futᶜ : Ctx → Set
   Futᶜ ε = ⊤
@@ -96,7 +96,8 @@ module _ where
 
   -- CHECK
   named-ix : String → Fut (ari s p)
-  named-ix {s} {p} str = full (λ i → return (named-ix′ p str))
+  named-ix {s} {p} str = full λ i → return (id , named-ix′ p str)
+  -- named-ix {s} {p} str = full (λ i → return (named-ix′ p str))
 
   shape-args : S → String
   shape-args s = intersperse " " $ L.map show-nat s
@@ -130,7 +131,7 @@ module _ where
 
   range-i′ : ℕ → Ix s
   range-i′ {[]} n = []
-  range-i′ {m ∷ s} n = (val $ printf "%u" n) ∷ range-i′ (suc n)
+  range-i′ {m ∷ s} n = (val $ printf "[%u]" n) ∷ range-i′ (suc n)
 
   range-i : Ix s
   range-i = range-i′ 0
@@ -139,21 +140,27 @@ module _ where
   ix-zipwith f [] [] = []
   ix-zipwith f (x ∷ i) (y ∷ j) = val (f (getVal x) (getVal y)) ∷ ix-zipwith f i j
 
+  mkar : String → Ix s → F $ Futᵇ B
+  mkar {B = ℝ} a i = return (id , to-sel i a)
+  mkar {[]} {ℙ p} a i = return $ id , ix-map (to-sel i) (named-ix′ p a)
+  mkar {n ∷ s} {ℙ p} a i = return $ id ,
+    ix-zipwith _++_ (ix-map (to-sel i) (named-ix′ p a)) range-i
+    -- return $ id ,
+    --   ix-zipwith _++_ (ix-map (to-sel i) (named-ix′ p a)) range-i
+    -- ix-map (to-sel i) (named-ix′ p a)
+
   {-# TERMINATING #-} -- What is wrong with you, Agda?
-  sem-sel-fut : Fut (ar′ s B) → Ix s → State ℕ (Futᵇ B)
-  sem-sel-fut {B = ℝ} (full x) i = do
+  sem-sel-fut : Fut (ar′ s B) → Ix s → F (Futᵇ B)
+  -- CHECK
+  sem-sel-fut {B = ℙ p} (full x) i = do
     f , b ← x i
-    return (f , b)
-  sem-sel-fut {B = ℝ} (part′ {r} x refl) ij = do
+    return $ f , b
+  sem-sel-fut {B = ℝ} (full x) i = x i
+  sem-sel-fut (part′ {r} x refl) ij = do
     let i , j , pr = splitⁱ {r} ij
     f , r ← x i
     h , b ← sem-sel-fut r j
     return ((h ∘ f) , b)
-  sem-sel-fut {B = ℙ p} (full {s = s} f) i = do
-    x ← f i
-    let y = ix-map (λ st → (to-sel i st)) x
-    let r = ix-map {p} (printf "[%s]") range-i
-    return $ ix-zipwith _++_ y r
 
   {-# TERMINATING #-} -- What is wrong with you, Agda?
   sem-imap′ : Fut (ar s) → State ℕ String
@@ -173,8 +180,8 @@ module _ where
     return (h $ to-imap p iv b)
 
   {-# TERMINATING #-} -- What is wrong with you, Agda?
-  sem-imap : Fut (ar′ s B) → State ℕ (Futᵇ B)
-  sem-imap {s} {ℝ} (full f) with s
+  sem-imap : Fut (ar′ s B) → F $ Futᵇ B
+  sem-imap {s} (full f) with s
   ... | [] = do
     f , a ← f []
     return (f , a)
@@ -182,22 +189,12 @@ module _ where
     iv ← fresh-ix s′
     f , a ← f iv
     return $ f ∘ to-imap s′ iv , a
-  sem-imap {s} {ℝ} (part′ {p}{r} f refl) = do
+  sem-imap {s} (part′ {p}{r} f refl) = do
     iv ← fresh-ix p
     h , a ← f iv
     g , b ← sem-imap a
     -- CHECK
     return $ h ∘ to-imap p iv , g b
-  sem-imap {s} {ℙ P} (full f) with s
-  ... | [] = do
-    a ← f []
-    -- CHECK
-    return a
-  ... | s′ = do
-    iv ← fresh-ix s′
-    a ← f iv
-    -- CHECK
-    return $ ix-map (to-imap s′ iv) a
 
   to-softmax : (s : S) → (i : Ix s) → (e : String) → String
   to-softmax [] i e = e
@@ -206,9 +203,6 @@ module _ where
 
   ix-eq : (i j : Ix s) → String
   ix-eq i j = ix-join (ix-zipwith (printf "(%s == %s)") i j) " && "
-
-  mkar : String → Ix s → State ℕ ((String → String) × String)
-  mkar a i = return (id , to-sel i a)
 
   to-div-mod : s * p ≈ q → Ix q
              → Ix s × Ix p
@@ -321,13 +315,15 @@ module _ where
 
   to-fut (zero-but e e₁ e₂) ρ = do
     full i ← to-fut e ρ
-    i ← i []
+    f , i ← i []
     full j ← to-fut e₁ ρ
-    j ← j []
+    g , j ← j []
     a ← to-fut e₂ ρ
     return $ full λ k → do
-      f , b ← sem-sel-fut a k
-      return (id , printf "(if (%s) then %s else zero)" (ix-eq i j) (f b))
+      h , b ← sem-sel-fut a k
+      return (id , printf "(if (%s) then %s else zero)"
+        (ix-eq (ix-map f i) (ix-map g j)) (h b))
+
   to-fut (let′ {s = s}{p} e e₁) ρ = do
     n ← fresh-var
     to-fut e₁ (ρ , full (mkar n)) >>= λ where
@@ -339,6 +335,7 @@ module _ where
         x ← to-str e ρ
         f , v ← a i
         return (printf "(let %s = %s\nin %s)" n x ∘ f , v)
+
   to-fut (var x) ρ = return $ lookup x ρ
 
   to-fut (sum′ {s = s} refl e) ρ = do
@@ -347,22 +344,26 @@ module _ where
     return $ full λ j → do
       c ← sem-sum b i j
       return (id , c)
+
   to-fut (imaps {s = s} e) ρ = do
     return $ full λ i → do
       b ← to-fut e (ρ , index i)
       r ← sem-imap b
       -- CHECK
       return r
+
   to-fut {B = ℝ} (imap′ {B} {s} {p} {_} refl e) ρ = do
     return $ part {s}{p} λ i → do
       b ← to-fut e (ρ , index i)
       return (id , b)
+
   to-fut {B = ℙ r} (imap′ {B} {s} {p} {_} refl e) ρ = do
     return $ full $ ix-uncurry {s} λ i j → do
       full b ← to-fut e (ρ , index i)
       b′ ← b j
       -- Check
       return b′
+
   to-fut (imapb {s = s} {p = p} {q = q} pf e) ρ = do
     return $ full λ i → do -- is plain correct?
       let (j , k) = to-div-mod pf i
@@ -374,23 +375,26 @@ module _ where
   to-fut {s = s} {B} (sels e e₁) ρ = do
     a ← to-fut e ρ
     full x ← to-fut e₁ ρ
-    x ← x []
-    b ← sem-sel-fut a x
+    f , i ← x []
+    -- CHECK
+    b ← sem-sel-fut a (ix-map f i)
     return $ full λ _ → return b
+
   to-fut (sel′ refl e e₁) ρ = do
     a ← to-fut e ρ
     full x ← to-fut e₁ ρ
-    i ← x []
+    f , i ← x []
     return $ full λ j → do
-      b ← sem-sel-fut a (ix-curry id i j)
+      b ← sem-sel-fut a (ix-curry id (ix-map f i) j)
       --CHECK
       return b
+
   to-fut (selb {s}{p}{q} pf e e₁) ρ = do
     a ← to-fut e ρ
     full x ← to-fut e₁ ρ
-    i ← x []
+    f , i ← x []
     return $ full λ j → do
-      let k = from-div-mod pf i j
+      let k = from-div-mod pf (ix-map f i) j
       b ← sem-sel-fut a k
       return b
 
@@ -419,20 +423,19 @@ infixl 5 _,,_
 _,,_ = _,′_
 
 test₁-e : E _ _
-test₁-e = Lcon (ar (5 ∷ 5 ∷ []) ∷ ari (3 ∷ []) (5 ∷ 5 ∷ []) ∷ []) (ar _) ε
-          λ w is → Imap λ i → sel w (sel (Imaps λ j → sels is j) i)
+test₁-e = Lcon (ar (4 ∷ 5 ∷ []) ∷ (ix (3 ∷ [])) ∷ ari (3 ∷ 3 ∷ []) (4 ∷ []) ∷ []) (ar (5 ∷ [])) ε
+          λ w v is → sel w (sels (Imap λ j → sels (sel is v) j) v)
 
 test₁-s : String
-test₁-s = proj₂ (runState (to-str test₁-e ((_ , full (mkar "a")) , named-ix "id")) 0)
--- Exp : imap[]
--- Got : "(imap1 3 (\\i0 -> a[id[i0][0][i0][0]][id[i0][1][i0][1]]))"
+test₁-s = proj₂ (runState (to-str test₁-e (((_ , (full (mkar "w"))) , full (mkar "v")) , full (mkar "is"))) 0)
+-- Got : "(imap1 5 (\\i0 -> w[is[v][v][0]][i0]))"
 
 test₂-e : E _ _
-test₂-e = Lcon (ar (5 ∷ 5 ∷ []) ∷ ari (3 ∷ 3 ∷ []) (5 ∷ 5 ∷ []) ∷ []) (ar _) ε
-          λ w is → Imap {3 ∷ 3 ∷ []} λ i → sel w (sel is i)
+test₂-e = Lcon (ar (5 ∷ 5 ∷ []) ∷ ari (3 ∷ 3 ∷ []) (5 ∷ 5 ∷ []) ∷ []) (ar ((3 ∷ 3 ∷ []) Ar.⊗ [])) ε
+          λ w is → Imap {3 ∷ 3 ∷ []} {p = []} λ i → sel w (sel is i)
 
 test₂-s : String
-test₂-s = proj₂ (runState (to-str test₂-e ((_ , full (mkar "a")) , named-ix "id")) 0)
+test₂-s = proj₂ (runState (to-str test₂-e ((_ , full (mkar "a")) , full (mkar "id"))) 0)
 -- "(imap2 3 3 (\\i0 i1 -> a[id[i0][i1][0]][id[i0][i1][1]]))"
 
 test₃-e : E _ _
@@ -440,9 +443,9 @@ test₃-e = Lcon (ar (5 ∷ []) ∷ ari (3 ∷ []) (5 ∷ []) ∷ []) (ar (3 ∷
           λ w is → Imaps λ i → sels w (sels is i)
 
 test₃-s : String
-test₃-s = proj₂ (runState (to-str test₃-e ((_ , full (mkar "a")) , named-ix "id")) 0)
+test₃-s = proj₂ (runState (to-str test₃-e ((_ , full (mkar "a")) , full (mkar "id"))) 0)
 -- Exp: (imap1 3 (\\i0 -> a[id[i0][0]]))
--- Got: (imap1 3 (\\i0 -> a[id[i0][0]]))
+-- Got: "(imap1 3 (\\i0 -> a[?id]))"
 
 -- Lets inside the summand must stay under the isum binder.
 test₄-e : E _ _
