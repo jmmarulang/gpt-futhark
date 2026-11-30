@@ -65,11 +65,11 @@ module Eval (r : Real) (rp : RealProp r) where
   eval (e ⊞ e₁) ρ = Ar.zipWith _+_ (eval e ρ) (eval e₁ ρ)
   eval (e ⊠ e₁) ρ = Ar.zipWith _*_ (eval e ρ) (eval e₁ ρ)
   eval (imaps e) ρ i = eval e (ρ , λ _ → i) []
-  eval (imap′ refl e) ρ i = let i , j = splitP i in eval e (ρ , λ _ → i) j
+  eval (imap′ e) ρ i = let i , j = splitP i in eval e (ρ , λ _ → i) j
   eval (imapb x e) ρ = Ar.imapb (λ i → eval e (ρ , λ _ → i)) x
-  eval (sum′ refl e) ρ = Ar.sum (Ar.zipWith _+_) (Ar.K (fromℕ 0)) (λ i → eval e (ρ , λ _ → i))
+  eval (sum′ e) ρ = Ar.sum (Ar.zipWith _+_) (Ar.K (fromℕ 0)) (λ i → eval e (ρ , λ _ → i))
   eval (sels e e₁) ρ = K (eval e ρ (eval e₁ ρ []))
-  eval (sel′ refl e e₁) ρ = nest (eval e ρ) (eval e₁ ρ [])
+  eval (sel′ e e₁) ρ = nest (eval e ρ) (eval e₁ ρ [])
   eval (selb x e e₁) ρ = Ar.selb (eval e ρ) x (eval e₁ ρ [])
   eval (zero-but e e₁ e₂) ρ = zb (eval e ρ []) (eval e₁ ρ []) (eval e₂ ρ)
   eval (let′ e e₁) ρ = eval e₁ (ρ , eval e ρ)
@@ -140,14 +140,14 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-cong (e ⊞ e₁) eq i = cong₂ _+_ (eval-cong e eq i) (eval-cong e₁ eq i)
   eval-cong (e ⊠ e₁) eq i = cong₂ _*_ (eval-cong e eq i) (eval-cong e₁ eq i)
   eval-cong (imaps e) eq i = eval-cong e (eq ▹ λ _ → refl) []
-  eval-cong (imap′ refl e) eq i = eval-cong e (eq ▹ λ _ → refl) (splitP i .proj₂)
+  eval-cong (imap′ e) eq i = eval-cong e (eq ▹ λ _ → refl) (splitP i .proj₂)
   eval-cong (imapb x e) eq i = eval-cong e (eq ▹ λ _ → refl) (ix-mod i x)
-  eval-cong (sum′ refl e) eq i = sum-inv _+_ (fromℕ 0) {λ i → eval e (_ , λ _ → i)} i
+  eval-cong (sum′ e) eq i = sum-inv _+_ (fromℕ 0) {λ i → eval e (_ , λ _ → i)} i
                              ∙ sum-cong _+_ (fromℕ 0) {(λ j → eval e (_ , λ _ → j) i)}
                                             (λ j → eval-cong e (eq ▹ λ _ → refl) i)
                              ∙ sym (sum-inv _+_ (fromℕ 0) {λ i → eval e (_ , λ _ → i)} i)
   eval-cong (sels e e₁) eq i = eval-cong e eq (eval e₁ _ []) ∙ cong (eval e _) (eval-cong e₁ eq [])
-  eval-cong (sel′ refl e e₁) eq i = eval-cong e eq (eval e₁ _ [] ++ i) ∙ cong (eval e _) (cong (_++ i) (eval-cong e₁ eq []))
+  eval-cong (sel′ e e₁) eq i = eval-cong e eq (eval e₁ _ [] ++ i) ∙ cong (eval e _) (cong (_++ i) (eval-cong e₁ eq []))
   eval-cong (selb x e e₁) eq i = eval-cong e eq (ix-combine (eval e₁ _ []) i x)
                                    ∙ cong (eval e _) (cong (λ t → ix-combine t i x) (eval-cong e₁ eq []))
   eval-cong (zero-but e e₁ e₂) {ρ}{ν} eq i with eval e ρ [] ≟ₚ eval e₁ ρ [] | eval e ν [] ≟ₚ eval e₁ ν []
@@ -196,14 +196,14 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-wk w (e ⊞ e₁) ρ = zipWith-cong _+_ (eval-wk w e ρ) (eval-wk w e₁ ρ)
   eval-wk w (e ⊠ e₁) ρ = zipWith-cong _*_ (eval-wk w e ρ) (eval-wk w e₁ ρ)
   eval-wk w (imaps e) ρ i = eval-wk (keep w) e (ρ , (λ _ → i)) []
-  eval-wk w (imap′ refl e) ρ i = eval-wk (keep w) e (ρ , λ _ → splitP i .proj₁) (splitP i .proj₂)
+  eval-wk w (imap′ e) ρ i = eval-wk (keep w) e (ρ , λ _ → splitP i .proj₁) (splitP i .proj₂)
   eval-wk w (imapb x e) ρ i = eval-wk (keep w) e (ρ , λ _ → ix-div i x) (ix-mod i x)
-  eval-wk w (sum′ refl e) ρ i = sum-inv _+_ (fromℕ 0) {(λ i₁ → eval (wk (keep w) e) (ρ , λ _ → i₁))} i
+  eval-wk w (sum′ e) ρ i = sum-inv _+_ (fromℕ 0) {(λ i₁ → eval (wk (keep w) e) (ρ , λ _ → i₁))} i
                             ∙ sum-cong _+_ (fromℕ 0) (λ t → eval-wk (keep w) e (ρ , λ _ → t) i)
                             ∙ sym (sum-inv _+_ (fromℕ 0) {(λ i₁ → eval e (wk-env w ρ , λ _ → i₁))} i)
   eval-wk w (sels e e₁) ρ i = cong (eval (wk w e) ρ) (eval-wk w e₁ ρ [])
                               ∙ eval-wk w e ρ (eval e₁ (wk-env w ρ) [])
-  eval-wk w (sel′ refl e e₁) ρ i = cong (λ t → eval (wk w e) ρ (t ++ i)) (eval-wk w e₁ ρ [])
+  eval-wk w (sel′ e e₁) ρ i = cong (λ t → eval (wk w e) ρ (t ++ i)) (eval-wk w e₁ ρ [])
                              ∙ eval-wk w e ρ (eval e₁ (wk-env w ρ) [] ++ i)
   eval-wk w (selb x e e₁) ρ i = cong (λ t → eval (wk w e) ρ (ix-combine t i x)) (eval-wk w e₁ ρ [])
                                   ∙ eval-wk w e ρ (ix-combine (eval e₁ (wk-env w ρ) []) i x)
@@ -252,7 +252,7 @@ module Eval (r : Real) (rp : RealProp r) where
   ... | l , r = eval-sub e (ρ , λ _ → l) _ r
                 ∙ eval-cong e ((sub-env-wks su (skip ⊆-eq)(ρ , λ _ → l)
                                 ∙ᶜ sub-env-cong su wk-env-id) ▹ λ _ → refl) r
-  eval-sub (sel′ refl e e₁) ρ s i = eval-sub e ρ s (eval (sub e₁ s) ρ [] ++ i)
+  eval-sub (sel′ e e₁) ρ s i = eval-sub e ρ s (eval (sub e₁ s) ρ [] ++ i)
                               ∙ cong (λ t → eval e (sub-env s ρ) (t ++ i)) (eval-sub e₁ ρ s [])
   eval-sub (imapb x e) ρ s i = eval-sub e (ρ , λ _ → ix-div i x) (wks s (skip ⊆-eq) ▹ var v₀) (ix-mod i x)
                                  ∙ eval-cong e ((sub-env-wks s (skip ⊆-eq) (ρ , λ _ → ix-div i x)
@@ -261,7 +261,7 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-sub (selb x e e₁) ρ s i = eval-sub e ρ s (ix-combine (eval (sub e₁ s) ρ []) i x)
                                    ∙ cong (eval e (sub-env s ρ))
                                           (cong (λ t → ix-combine t i x ) (eval-sub e₁ ρ s []))
-  eval-sub (sum′ refl e) ρ s i = sum-inv _+_ (fromℕ 0) {(λ i₁ → eval (sub e (wks s (skip ⊆-eq) ▹ var v₀)) (ρ , λ _ → i₁))} i
+  eval-sub (sum′ e) ρ s i = sum-inv _+_ (fromℕ 0) {(λ i₁ → eval (sub e (wks s (skip ⊆-eq) ▹ var v₀)) (ρ , λ _ → i₁))} i
                              ∙ sum-cong _+_ (fromℕ 0)
                                             {(λ j → eval (sub e (wks s (skip ⊆-eq) ▹ var v₀)) (ρ , λ _ → j) i)}
                                             (λ j → eval-sub e (ρ , λ _ → j) ((wks s (skip ⊆-eq) ▹ var v₀)) i

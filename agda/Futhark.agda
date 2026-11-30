@@ -338,7 +338,7 @@ module _ where
 
   to-fut (var x) ρ = return $ lookup x ρ
 
-  to-fut (sum′ {s = s} refl e) ρ = do
+  to-fut (sum′ {s = s} e) ρ = do
     i ← fresh-ix s
     b ← to-fut e (ρ , index i)
     return $ full λ j → do
@@ -352,12 +352,12 @@ module _ where
       -- CHECK
       return r
 
-  to-fut {B = ℝ} (imap′ {B} {s} {p} {_} refl e) ρ = do
+  to-fut {B = ℝ} (imap′ {B} {s} {p} {_} e) ρ = do
     return $ part {s}{p} λ i → do
       b ← to-fut e (ρ , index i)
       return (id , b)
 
-  to-fut {B = ℙ r} (imap′ {B} {s} {p} {_} refl e) ρ = do
+  to-fut {B = ℙ r} (imap′ {B} {s} {p} {_} e) ρ = do
     return $ full $ ix-uncurry {s} λ i j → do
       full b ← to-fut e (ρ , index i)
       b′ ← b j
@@ -380,7 +380,7 @@ module _ where
     b ← sem-sel-fut a (ix-map f i)
     return $ full λ _ → return b
 
-  to-fut (sel′ refl e e₁) ρ = do
+  to-fut (sel′ e e₁) ρ = do
     a ← to-fut e ρ
     full x ← to-fut e₁ ρ
     f , i ← x []
@@ -431,7 +431,7 @@ test₁-s = proj₂ (runState (to-str test₁-e (((_ , (full (mkar "w"))) , full
 -- Got : "(imap1 5 (\\i0 -> w[is[v][v][0]][i0]))"
 
 test₂-e : E _ _
-test₂-e = Lcon (ar (5 ∷ 5 ∷ []) ∷ ari (3 ∷ 3 ∷ []) (5 ∷ 5 ∷ []) ∷ []) (ar ((3 ∷ 3 ∷ []) Ar.⊗ [])) ε
+test₂-e = Lcon (ar (5 ∷ 5 ∷ []) ∷ ari (3 ∷ 3 ∷ []) (5 ∷ 5 ∷ []) ∷ []) (ar ((3 ∷ 3 ∷ []))) ε
           λ w is → Imap {3 ∷ 3 ∷ []} {p = []} λ i → sel w (sel is i)
 
 test₂-s : String
@@ -480,3 +480,11 @@ test₆-s = proj₂ (runState (to-str test₆-e (_ , full (mkar "a"))) 0)
 -- "(let x1 = (isoftmax1 5 (\\i0 -> (let x2 = (imap1 5 (\\i4 -> (a[i4] F.+ a[i4])))
 -- in x2[i0])))
 -- in (imap1 5 (\\i3 -> x1[i3])))"
+
+test₇-e : E _ _
+test₇-e = Lcon (ar (3 ∷ []) ∷ ix _ ∷ []) (ar []) ε
+          λ w v → sels (Imaps λ i → sels w i) v
+
+test₇-s : String
+test₇-s = proj₂ (runState (to-str test₇-e (((_ , (full (mkar "w"))) , full (mkar "v")))) 0)
+-- Got : "w[v]"

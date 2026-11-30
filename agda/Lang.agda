@@ -152,28 +152,28 @@ module _ where
 
   pattern imaps {B = B} {s = s} {p = p} {q = q} a =
     mop {B = B} {s = s} {p = p} {q = q} imapsₒ a
-  pattern imap′ {B = B} {s = s} {p = p} {q = q} a b =
-    mop {B = B} {s = s} {p = p} {q = q} (imapₒ a) b
+  pattern imap′ {B = B} {s = s} {p = p} {q = q} b =
+    mop {B = B} {s = s} {p = p} {q = q} (imapₒ refl) b
   pattern imapb {B = B} {s = s} {p = p} {q = q} a b =
     mop {B = B} {s = s} {p = p} {q = q} (imapbₒ a) b
-  pattern sum′ {B = B} {s = s} {p = p} {q = q} a b =
-    mop {B = B} {s = s} {p = p} {q = q} (sumₒ a) b
+  pattern sum′ {B = B} {s = s} {p = p} {q = q} b =
+    mop {B = B} {s = s} {p = p} {q = q} (sumₒ refl) b
 
   pattern sels {Γ = Γ} {s = s} {p = p} {q = q} a b =
     sop {s = s} {p = p} {q = q} {Γ = Γ} selsₒ a b
-  pattern sel′ {Γ = Γ} {s = s} {p = p} {q = q} a b c =
-    sop {s = s} {p = p} {q = q} {Γ = Γ} (selₒ a) b c
+  pattern sel′ {Γ = Γ} {s = s} {p = p} {q = q} b c =
+    sop {s = s} {p = p} {q = q} {Γ = Γ} (selₒ refl) b c
   pattern selb {s = s} {p = p} {q = q} a b c =
     sop {s = s} {p = p} {q = q} (selbₒ a) b c
 
   imap : E (Γ ▹ ix s) (ar′ p B) → E Γ (ar′ (s ⊗ p) B)
-  imap e = imap′ refl e
+  imap e = imap′ e
 
   sum : E (Γ ▹ ix s) (ar p) → E Γ (ar p)
-  sum e = sum′ refl e
+  sum e = sum′ e
 
   sel : E Γ (ar′ (s ⊗ p) B) → E Γ (ix s) → E Γ (ar′ p B)
-  sel e i = sel′ refl e i
+  sel e i = sel′ e i
 
   _⊟_ : ( a b : E Γ (ar s)) → E Γ (ar s)
   _⊟_ a b = a ⊞ ⊟ b

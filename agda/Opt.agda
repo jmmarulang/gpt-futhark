@@ -382,7 +382,7 @@ module Opt (r : Real) (rp : RealProp r) where
     ... | selsₒ | a ⊠ b , ap | i , ip = sels a i ⊠ sels b i
       , λ ρ j → ap ρ (eval e₁ ρ)
         ∙ cong₂ _*_ (cong (eval a ρ) (ip ρ)) (cong (eval b ρ) (ip ρ))
-    ... | selsₒ | sum a , ap | i , ip = (La.sum (sels a (i ↑)))
+    ... | selsₒ | sum′ a , ap | i , ip = (La.sum (sels a (i ↑)))
       , λ {ρ [] → ap ρ (eval e₁ ρ)
         ∙ sum-inv _+_ (fromℕ 0) {eval a ∘ (ρ ,_)} (eval e₁ ρ)
         ∙ sym (sum-inv _+_ (fromℕ 0)
