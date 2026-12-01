@@ -36,7 +36,7 @@ stoi = {ch: i for i, ch in reversed(list(enumerate(vocab)))} # tokenizer
 # To play around with
 aot_compile = True # If true, torch model is compiled ahead of time
 batch_size = 50 # number of sequences per batch
-n_batch = 100 # number of batches
+n_batch = 1 # number of batches
 tdtype = torch.float64
 fdtype = np.float64
 
@@ -109,13 +109,14 @@ train_model = torch.compile(torch_model,mode='reduce-overhead', fullgraph=True)
 
 twdict = torch_model.state_dict().copy()
 for k , t in twdict.items():
+    # print(k)
     twdict[k] = t.cpu().numpy().astype(fdtype)
 
 # Weight dimensions
 fdimdic = {
           'wt'   : (vocab_size, n_embd)  ,                         # token embedding table
           'wp'   : (seq_size, n_embd)    ,                         # position embedding table
-          'wa'   : (n_embd)              , 'ba'   : (n_embd),      # attention normalization
+          'wa' : (n_embd)                , 'ba'   : (n_embd),      # attention normalization
           'wqry' : (n_embd, n_embd)      , 'bqry' : (n_embd),      # query weights
           'wkey' : (n_embd, n_embd)      , 'bkey' : (n_embd),      # key weights
           'wval' : (n_embd, n_embd)      , 'bval' : (n_embd),      # value weights
@@ -123,7 +124,7 @@ fdimdic = {
           'wm'   : (n_embd)              , 'bm'   : (n_embd),      # mlp normalization
           'wu'   : (forward_dim, n_embd) , 'bu'   : (forward_dim), # mlp up weights
           'wd'   : (n_embd, forward_dim) , 'bd'   : (n_embd),      # mlp down weights
-          'wf'   : (n_embd)              , 'bf'   : (n_embd),      # final normalization
+          'wf' : (n_embd)                , 'bf'   : (n_embd),      # final normalization
           'wc'   : (vocab_size, n_embd)  , 'bc'   : (vocab_size)   # vocabulary projection weights
           }
 
@@ -139,130 +140,123 @@ for k , dim in fdimdic.items():
 wqkv = np.reshape(twdict['blocks.0.sa_heads.qkv.weight'], (3, n_embd, n_embd))
 bqkv = np.reshape(twdict['blocks.0.sa_heads.qkv.bias'], (3, n_embd))
 
-fwdic['wt'][:,:]   = twdict['token_embedding_table.weight']
-fwdic['wp'][:,:]   = twdict['position_embedding_table.weight']
-fwdic['wa'][:]     = twdict['blocks.0.sa_norm.weight']
-fwdic['ba'][:]     = twdict['blocks.0.sa_norm.bias']
-fwdic['wqry'][:,:] = wqkv[0]
-fwdic['bqry'][:]   = bqkv[0]
-fwdic['wkey'][:,:] = wqkv[1]
-fwdic['bkey'][:]   = bqkv[1]
-fwdic['wval'][:,:] = wqkv[2]
-fwdic['bval'][:]   = bqkv[2]
-fwdic['wo'][:,:]   = twdict['blocks.0.sa_heads.proj.weight']
-fwdic['bo'][:]     = twdict['blocks.0.sa_heads.proj.bias']
-fwdic['wm'][:]     = twdict['blocks.0.ffwd_norm.weight']
-fwdic['bm'][:]     = twdict['blocks.0.ffwd_norm.bias']
-fwdic['wu'][:,:]   = twdict['blocks.0.ffwd.net.0.weight']
-fwdic['bu'][:]     = twdict['blocks.0.ffwd.net.0.bias']
-fwdic['wd'][:,:]   = twdict['blocks.0.ffwd.net.2.weight']
-fwdic['bd'][:]     = twdict['blocks.0.ffwd.net.2.bias']
-fwdic['wf'][:]     = twdict['lm_norm.weight']
-fwdic['bf'][:]     = twdict['lm_norm.bias']
-fwdic['wc'][:,:]   = twdict['lm_head.weight']
-fwdic['bc'][:]     = twdict['lm_head.bias']
+fwdic['wt'][:,:] = twdict['token_embedding_table.weight']
+fwdic['wp'][:,:] = twdict['position_embedding_table.weight']
+fwdic['wa'][:] = twdict['blocks.0.sa_norm.weight']
+fwdic['ba'][:] = twdict['blocks.0.sa_norm.bias']
+fwdic['wqry'][:,:] = wqkv[0]; fwdic['bqry'][:] = bqkv[0]
+fwdic['wkey'][:,:] = wqkv[1]; fwdic['bkey'][:] = bqkv[1]
+fwdic['wval'][:,:] = wqkv[2]; fwdic['bval'][:] = bqkv[2]
+fwdic['wo'][:,:] = twdict['blocks.0.sa_heads.proj.weight']; fwdic['bo'][:] = twdict['blocks.0.sa_heads.proj.bias']
+fwdic['wm'][:] = twdict['blocks.0.ffwd_norm.weight']
+fwdic['bm'][:] = twdict['blocks.0.ffwd_norm.bias']
+fwdic['wu'][:,:] = twdict['blocks.0.ffwd.net.0.weight']; fwdic['bu'][:] = twdict['blocks.0.ffwd.net.0.bias']
+fwdic['wd'][:,:] = twdict['blocks.0.ffwd.net.2.weight']; fwdic['bd'][:] = twdict['blocks.0.ffwd.net.2.bias']
+fwdic['wf'][:] = twdict['lm_norm.weight']
+fwdic['bf'][:] = twdict['lm_norm.bias']
+fwdic['wc'][:,:] = twdict['lm_head.weight']; fwdic['bc'][:] = twdict['lm_head.bias']
 
 ones = np.ones((seq_size,seq_size), dtype=fdtype)
 cau_mask = (ones - np.tril(ones))
 
-# -------------------------------------
-# TRAINING TORCH
-
-# We use batch_offsets to avoid adding an extra loop that extracts the batches
-batch_offsets = torch.arange(batch_size, device=device)
-
-# Compile ahead of time?
-if aot_compile:
-    print("Compiling Torch")
-    start = time.time()
-    # Torch asks for example inputs to compile ahead of time
-    example_batch = torch.randint(
-        0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
-    )
-    example_target = torch.randint(
-        0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
-    )
-    # Compiled forward pass
-    compiled_fn = train_model.forward.aot_compile(
-        ((example_batch, example_target), {})
-    )
-    end = time.time()
-    print("torch compiling time", end - start)
-
-print("Training Torch")
-
-torch_model.train()
-# Start timer
-start = time.time()
-# Each sequence is of length seq_size - 1.
-# This is so the target does not go out of index bounds
-n = seq_size - 1
-# For each batch...
-for step in range(n_batch):
-    # Get a batch and a target
-    seqs = torch_data[(batch_offsets + step * batch_size) % len(docs)]
-    batch = seqs[:, :n].contiguous()
-    target = seqs[:, 1:n+1].contiguous()
-
-    # Forward pass
-    torch.compiler.cudagraph_mark_step_begin()
-    if aot_compile:
-        _, loss = compiled_fn(torch_model, batch, target)
-    else:
-        _, loss = train_model(batch, target)
-
-    # Backpropagation
-    optimizer.zero_grad(set_to_none=True)
-    loss.backward()
-    # Optimization
-    optimizer.step()
-    scheduler.step()
-
-if device.type == 'cuda':
-    torch.cuda.synchronize()
-# End timer
-end = time.time()
-print("torch training time", end - start)
-
 # # -------------------------------------
-# # TRAINING FUT
-print("Training Futhark")
+# # TRAINING TORCH
 
-#Preprocessing
-# All batches
-batches = np.zeros((n_batch, batch_size, seq_size)).astype(np.int64, copy=False)
-# Attention mask
-mask = -1*big_num*cau_mask
+# # We use batch_offsets to avoid adding an extra loop that extracts the batches
+# batch_offsets = torch.arange(batch_size, device=device)
 
-# We use batch_offsets to avoid adding an extra loop that extracts the batches
-batch_offsets = np.arange(batch_size)
+# # Compile ahead of time?
+# if aot_compile:
+#     print("Compiling Torch")
+#     start = time.time()
+#     # Torch asks for example inputs to compile ahead of time
+#     example_batch = torch.randint(
+#         0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
+#     )
+#     example_target = torch.randint(
+#         0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
+#     )
+#     # Compiled forward pass
+#     compiled_fn = train_model.forward.aot_compile(
+#         ((example_batch, example_target), {})
+#     )
+#     end = time.time()
+#     print("torch compiling time", end - start)
 
-# Call server and put values
-with futhark_server.Server(futhark) as server:
-    for k , data in fwdic.items():
-        server.put_value(k, data)
-    server.cmd_call('to_params', 'p', *fwdic.keys())
-    server.cmd_call('zero_params', 'mp')
-    server.cmd_call('zero_params', 'vp')
-    server.put_value('mask', mask)
+# print("Training Torch")
 
-    for step in range(n_batch):
-        batches[step] = futhark_data[(batch_offsets + step * batch_size) % len(docs)]
+# torch_model.train()
+# # Start timer
+# start = time.time()
+# # Each sequence is of length seq_size - 1.
+# # This is so the target does not go out of index bounds
+# n = seq_size - 1
+# # For each batch...
+# for step in range(n_batch):
+#     # Get a batch and a target
+#     seqs = torch_data[(batch_offsets + step * batch_size) % len(docs)]
+#     batch = seqs[:, :n].contiguous()
+#     target = seqs[:, 1:n+1].contiguous()
 
-    server.put_value('batches', batches)
-    # Start timer
-    start = time.time()
-    server.cmd_call('train', 'p_mp_vp', 'p', 'mp', 'vp', 'mask', 'batches')
-    # End timer
-    end = time.time()
-    p_mp_vp = server.get_value('p_mp_vp')
+#     # Forward pass
+#     torch.compiler.cudagraph_mark_step_begin()
+#     if aot_compile:
+#         _, loss = compiled_fn(torch_model, batch, target)
+#     else:
+#         _, loss = train_model(batch, target)
 
-print("futhark training time", end - start)
+#     # Backpropagation
+#     optimizer.zero_grad(set_to_none=True)
+#     loss.backward()
+#     # Optimization
+#     optimizer.step()
+#     scheduler.step()
 
-for i , k in enumerate(fdimdic.keys()):
-    fwdic[k] = p_mp_vp[i]
-    fmdic[k] = p_mp_vp[i + 9]
-    fmdic[k] = p_mp_vp[i + 18]
+# if device.type == 'cuda':
+#     torch.cuda.synchronize()
+# # End timer
+# end = time.time()
+# print("torch training time", end - start)
+
+# # # -------------------------------------
+# # # TRAINING FUT
+# print("Training Futhark")
+
+# #Preprocessing
+# # All batches
+# batches = np.zeros((n_batch, batch_size, seq_size)).astype(np.int64, copy=False)
+# # Attention mask
+# mask = -1*big_num*cau_mask
+
+# # We use batch_offsets to avoid adding an extra loop that extracts the batches
+# batch_offsets = np.arange(batch_size)
+
+# # Call server and put values
+# with futhark_server.Server(futhark) as server:
+#     for k , data in fwdic.items():
+#         server.put_value(k, data)
+#     server.cmd_call('to_params', 'p', *fwdic.keys())
+#     server.cmd_call('zero_params', 'mp')
+#     server.cmd_call('zero_params', 'vp')
+#     server.put_value('mask', mask)
+
+#     for step in range(n_batch):
+#         batches[step] = futhark_data[(batch_offsets + step * batch_size) % len(docs)]
+
+#     server.put_value('batches', batches)
+#     # Start timer
+#     start = time.time()
+#     server.cmd_call('train', 'p_mp_vp', 'p', 'mp', 'vp', 'mask', 'batches')
+#     # End timer
+#     end = time.time()
+#     p_mp_vp = server.get_value('p_mp_vp')
+
+# print("futhark training time", end - start)
+
+# for i , k in enumerate(fdimdic.keys()):
+#     fwdic[k] = p_mp_vp[i]
+#     fmdic[k] = p_mp_vp[i + 9]
+#     fmdic[k] = p_mp_vp[i + 18]
 
 # #-------------------------------------
 # PROBS
@@ -314,8 +308,8 @@ with torch.no_grad():
     x = torch.tensor(torch_tokens[:,:n], dtype=torch.long, device= device)
     y = torch.tensor(torch_target, dtype=torch.long, device= device)
     torch_logits, torch_loss = torch_model(x , y)
-torch_logits = torch_logits.cpu().numpy()
-torch_loss = torch_loss.cpu().numpy()
+torch_logits = torch_logits .cpu().numpy()
+torch_loss = torch_loss .cpu().numpy()
 torch_probatch_size =npsoftmax(torch_logits, 1)
 
 # -------------------------------------
@@ -324,5 +318,52 @@ torch_probatch_size =npsoftmax(torch_logits, 1)
 print("futhark loss", futhark_loss)
 print("torch   loss", torch_loss)
 
-# print(torch_model.lm_head.weight[0][0].detach().numpy())
-# print(torch_model.token_embedding_table.weight[0][0].detach().numpy())
+# print("futhark logit", futhark_logits[-1][-1])
+# print("torch   logit", torch_logits[-1][-1])
+
+# def _my_layer_norm(x, weight=1, bias=0, epsilon=1e-05,):
+#     m = np.mean(x)
+#     n = x - m
+#     nn = n * n
+#     ms = (np.sum(nn)/len(x))
+#     scale = np.sqrt(ms + epsilon)
+#     return (n/scale)*weight + bias
+
+# def my_layer_norm(x, weight=1, bias=0, epsilon=1e-05,):
+#     r = np.zeros(x.shape)
+#     for i in range(x.shape[0]):
+#         r[i] = _my_layer_norm(x[i], weight= weight, bias=bias, epsilon=epsilon)
+#     return r
+
+# def _my_rms_norm(x, weight=1, epsilon=1e-05,):
+#     n = x
+#     nn = n * n
+#     ms = (np.sum(nn)/len(x))
+#     scale = np.sqrt(ms + epsilon)
+#     return (n/scale)*weight + bias
+
+# def my_rms_norm(x, weight=1, epsilon=1e-05,):
+#     r = np.zeros(x.shape)
+#     for i in range(x.shape[0]):
+#         r[i] = _my_rms_norm(x[i], weight= weight, epsilon=epsilon)
+#     return r
+
+# input =  [[1,2,3],[4,5,6]]
+# weight = [1,2,3]
+# bias =   [4,5,6]
+# tinput = torch.tensor(input, dtype= tdtype)
+# tweight = torch.tensor(weight, dtype=tdtype)
+# tbias = torch.tensor(bias, dtype=tdtype)
+
+# ninput = np.array(input)
+# nweight = np.array(weight)
+# nbias = np.array(bias)
+
+# print('rms norm')
+# tout = nn.functional.rms_norm(tinput, (3,), weight=tweight, eps=1e-05).cpu().numpy()
+
+# nout = my_rms_norm(ninput, weight=nweight)
+
+# print('mine vs torch')
+# for i in range(len(nout)):
+#     print(nout[i], tout[i])

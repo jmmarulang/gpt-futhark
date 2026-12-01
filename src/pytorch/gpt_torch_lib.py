@@ -45,23 +45,15 @@ class MultiHeadAttention(nn.Module):
 class FeedForward(nn.Module):
     def __init__(self, config):
         super().__init__()
-        self.n_emd = config.n_embd
+        self.n_embd = config.n_embd
         self.net = nn.Sequential(
-            nn.Linear(config.n_embd, 4 * config.n_embd, bias=True),
+            nn.Linear(self.n_embd, 4 * self.n_embd, bias=True),
             nn.ReLU(),
-            nn.Linear(4 * config.n_embd, config.n_embd, bias=True),
+            nn.Linear(4 * self.n_embd, self.n_embd, bias=True),
         )
 
     def forward(self, x):
         return self.net(x)
-
-# class Norm(nn.Module):
-#     def __init__(self, config):
-#         super().__init__()
-#         self.n_embd = config.n_embd
-#         self.norm = nn.LayerNorm(config.n_embd, eps=1e-5, elementwise_affine= config.elementwise_affine)
-#     def forward(self, x):
-#             return self.norm(x)
 
 class Block(nn.Module):
     def __init__(self, config):
@@ -69,9 +61,9 @@ class Block(nn.Module):
         self.n_head = config.n_head
         self.head_dim = config.head_dim
         self.n_embd = config.n_embd
-        self.sa_norm = nn.LayerNorm(config.n_embd, eps=1e-5, elementwise_affine= config.elementwise_affine)
+        self.sa_norm = nn.LayerNorm(self.n_embd, eps=1e-5, elementwise_affine= config.elementwise_affine)
         self.sa_heads = MultiHeadAttention(config)
-        self.ffwd_norm = nn.LayerNorm(config.n_embd, eps=1e-5, elementwise_affine= config.elementwise_affine)
+        self.ffwd_norm = nn.LayerNorm(self.n_embd, eps=1e-5, elementwise_affine= config.elementwise_affine)
         self.ffwd = FeedForward(config)
 
     def forward(self, x):

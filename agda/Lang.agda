@@ -726,7 +726,12 @@ module Primitives where
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar []
     gpt-loss {sl} {ed} {ah} {hd} {fd} {vo} {bs} sc θ batch target =
-      Let losses := cross-entropy sc θ batch target In mean losses
+      Let logits := gpt-forward {bs = bs} sc θ batch In
+      Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
+      Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+      scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+
+      -- Let losses := cross-entropy sc θ batch target In mean losses
 
     AH = [ 4 ] ; HD = [ 4 ] ; SL = [ 16 ] ; FD = [ 64 ] ; SC = 2
     VO = [ 27 ] ; BS = [ 1234 ] ; ED = [ 16 ]
