@@ -27,11 +27,11 @@ module _ where
   replace 𝟙 x y | nothing = 𝟙
   replace (imaps e) x y | nothing = imaps (replace e (x ↑) (y ↑))
   replace (sels e e₁) x y | nothing = sels (replace e x y) (replace e₁ x y)
-  replace (imap′ refl e) x y | nothing = imap (replace e (x ↑) (y ↑))
-  replace (sel′ refl e e₁) x y | nothing = sel (replace e x y) (replace e₁ x y)
+  replace (imap′ e) x y | nothing = imap (replace e (x ↑) (y ↑))
+  replace (sel′ e e₁) x y | nothing = sel (replace e x y) (replace e₁ x y)
   replace (imapb x₁ e) x y | nothing = Lang.imapb x₁ (replace e (x ↑) (y ↑))
   replace (selb x₁ e e₁) x y | nothing = Lang.selb x₁ (replace e x y) (replace e₁ x y)
-  replace (sum e) x y | nothing = Lang.sum (replace e (x ↑) (y ↑))
+  replace (sum′ e) x y | nothing = Lang.sum (replace e (x ↑) (y ↑))
   replace (zero-but e e₁ e₂) x y | nothing = zero-but (replace e x y) (replace e₁ x y) (replace e₂ x y)
   -- replace (E.slide e x₁ e₁ x₂) x y | nothing = E.slide (replace e x y) x₁ (replace e₁ x y) x₂
   -- replace (E.backslide e e₁ x₁ x₂) x y | nothing = E.backslide (replace e x y) (replace e₁ x y) x₁ x₂
@@ -52,11 +52,11 @@ module _ where
   replace-let 𝟙 = 𝟙
   replace-let (imaps e) = imaps (replace-let e)
   replace-let (sels e e₁) = sels (replace-let e) (replace-let e₁)
-  replace-let (imap′ refl e) = imap (replace-let e)
-  replace-let (sel′ refl e e₁) = sel (replace-let e) (replace-let e₁)
+  replace-let (imap′ e) = imap (replace-let e)
+  replace-let (sel′ e e₁) = sel (replace-let e) (replace-let e₁)
   replace-let (imapb x e) = Lang.imapb x (replace-let e)
   replace-let (selb x e e₁) = Lang.selb x (replace-let e) (replace-let e₁)
-  replace-let (sum e) = Lang.sum (replace-let e)
+  replace-let (sum′ e) = Lang.sum (replace-let e)
   replace-let (zero-but e e₁ e₂) =
     zero-but (replace-let e) (replace-let e₁) (replace-let e₂)
   -- replace-let (E.slide e x e₁ x₁) =

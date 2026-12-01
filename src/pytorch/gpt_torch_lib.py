@@ -25,10 +25,10 @@ class MultiHeadAttention(nn.Module):
         super().__init__()
         self.n_head = config.n_head
         self.head_dim = config.head_dim
-        self.n_emd = config.n_embd
+        self.n_embd = config.n_embd
         # all heads' q, k, v in one matmul instead of 3 * n_head small ones
-        self.qkv = nn.Linear(config.n_embd, 3 * config.n_head * config.head_dim, bias=True)
-        self.proj = nn.Linear(config.head_dim * config.n_head, config.n_embd, bias=True)
+        self.qkv = nn.Linear(self.n_embd, 3 * self.n_head * self.head_dim, bias=True)
+        self.proj = nn.Linear(self.head_dim * self.n_head, self.n_embd, bias=True)
 
     def forward(self, x):
         B, T, C = x.shape

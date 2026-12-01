@@ -156,3 +156,7 @@ vjp (softmax e) w s δ    =
   (let′ (Lang.sum (sels (var v₁ ⊠ var v₂) (var v₀)))           -- v₀
   (vjp e (w₃ ∙ʷ w) (var v₂ ⊠ (var v₁ ⊟ imaps (var v₁))) (ee-wk w₃ δ))))
   where w₃ = skip (skip (skip ⊆-eq))
+
+-- The top-level entry point.
+vjp′ : (e s : E Γ $ ar s) → EE Γ Γ → EE Γ Γ
+vjp′ e = vjp e ⊆-eq

@@ -97,7 +97,6 @@ module _ where
   -- CHECK
   named-ix : String → Fut (ari s p)
   named-ix {s} {p} str = full λ i → return (id , named-ix′ p str)
-  -- named-ix {s} {p} str = full (λ i → return (named-ix′ p str))
 
   shape-args : S → String
   shape-args s = intersperse " " $ L.map show-nat s
