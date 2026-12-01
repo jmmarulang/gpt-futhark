@@ -210,6 +210,12 @@ module WkSub where
     skip : Γ ⊆ Δ → Γ ⊆ (Δ ▹ is)
     keep : Γ ⊆ Δ → (Γ ▹ is) ⊆ (Δ ▹ is)
 
+  skip′ : Γ ⊆ Δ → Γ ⊆ (Δ ▹ ar′ s B)
+  skip′ = skip
+
+  keep′ : Γ ⊆ Δ → (Γ ▹ ar′ s B) ⊆ (Δ ▹ ar′ s B)
+  keep′ = keep
+
   wkv : Γ ⊆ Δ → is ∈ Γ → is ∈ Δ
   wkv (skip s) v = there (wkv s v)
   wkv (keep s) v₀ = v₀

@@ -213,4 +213,4 @@ module _ where
     eu ← e ≟ᵉ u
     e₁u₁ ← e₁ ≟ᵉ u₁
     just (cong₂ let′ eu e₁u₁)
-  let′ e e₁ ≟ᵉ u = nothing
+  let′ e e₁ ≟ᵉ _ = nothing

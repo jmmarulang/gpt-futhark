@@ -74,6 +74,9 @@ module Eval (r : Real) (rp : RealProp r) where
   eval (zero-but e e₁ e₂) ρ = zb (eval e ρ []) (eval e₁ ρ []) (eval e₂ ρ)
   eval (let′ e e₁) ρ = eval e₁ (ρ , eval e ρ)
 
+  eval′ : E Γ (ar′ s B) → ⟦ Γ ⟧ᶜ → ⟦ ar′ s B ⟧ˢ
+  eval′ = eval
+
   ⟦_⟧ : E Γ is → ⟦ Γ ⟧ᶜ → ⟦ is ⟧ˢ
   ⟦ e ⟧ = eval e
 
