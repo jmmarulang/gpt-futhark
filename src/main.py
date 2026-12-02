@@ -270,13 +270,23 @@ doc = bos + doc + bos
 doc = doc + (bos * (seq_size - dl))
 dl = len(doc)
 assert dl == n_embd
-print("".join(doc))
 # sequence ids
 python_tokens = [vocab.index(ch) for ch in doc]
-torch_tokens = np.array([python_tokens for _ in range(batch_size)])
-# to numpy
-futhark_tokens = np.zeros((batch_size, n_embd)).astype(np.int64)
-futhark_tokens[:,:] = torch_tokens
+torch_tokens = np.array([python_tokens for _ in range(batch_size)], dtype=np.int64)
+torch_ids = torch_tokens[:,:seq_size - 1]
+torch_target = torch_tokens[:,1:seq_size]
+futhark_tokens = torch_tokens.copy()
+futhark_ids = torch_ids.copy()
+futhark_target = torch_target.copy()
+
+#### Torch
+with torch.no_grad():
+    x = torch.tensor(torch_ids, dtype=torch.long, device= device)
+    y = torch.tensor(torch_target, dtype=torch.long, device= device)
+    torch_logits, torch_loss = torch_model(x , y)
+torch_logits = torch_logits .cpu().numpy()
+torch_loss = torch_loss .cpu().numpy()
+torch_probatch_size =npsoftmax(torch_logits, 1)
 
 pad_mask = np.ones((n_embd,n_embd))
 for i in range(dl):
@@ -288,33 +298,22 @@ mask = -1*mask*big_num
 
 # Futhark
 with futhark_server.Server(futhark) as server:
-    server.put_value('tokens', futhark_tokens)
+    server.put_value('batch', futhark_tokens)
     server.put_value('mask', mask)
     for k , data in fwdic.items():
         server.put_value(k, data)
     server.cmd_call('to_params', 'fparams', *fwdic.keys())
-    server.cmd_call('forward', 'flogits', 'fparams', 'tokens', 'mask')
-    server.cmd_call('loss', 'floss', 'fparams', 'tokens', 'mask')
+    server.cmd_call('forward', 'flogits', 'fparams', 'batch', 'mask')
+    server.cmd_call('loss', 'floss', 'fparams', 'batch', 'mask')
     futhark_logits = server.get_value('flogits')
     futhark_loss = server.get_value('floss')
 futhark_logits = futhark_logits[:,:-1]
 futhark_probatch_size =npsoftmax(futhark_logits, 1)
 
-#### Torch
-n = seq_size - 1
-torch_target = torch_tokens[:,1:n+1]
-torch_model.eval()
-with torch.no_grad():
-    x = torch.tensor(torch_tokens[:,:n], dtype=torch.long, device= device)
-    y = torch.tensor(torch_target, dtype=torch.long, device= device)
-    torch_logits, torch_loss = torch_model(x , y)
-torch_logits = torch_logits .cpu().numpy()
-torch_loss = torch_loss .cpu().numpy()
-torch_probatch_size =npsoftmax(torch_logits, 1)
-
 # -------------------------------------
 # TESTS
 
+print("".join(doc))
 print("futhark loss", futhark_loss)
 print("torch   loss", torch_loss)
 

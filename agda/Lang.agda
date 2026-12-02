@@ -723,13 +723,17 @@ module Primitives where
     gpt-loss : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
-                → E Γ (ari (bs ⊗ sl) vo)
+                → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
                 → E Γ $ ar []
     gpt-loss {sl} {ed} {ah} {hd} {fd} {vo} {bs} sc θ batch target =
       Let logits := gpt-forward {bs = bs} sc θ batch In
-      Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
-      Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+      Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
       scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+
+      -- Let logits := gpt-forward {bs = bs} sc θ batch In
+      -- Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
+      -- Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+      -- scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
 
       -- Let losses := cross-entropy sc θ batch target In mean losses
 
@@ -800,7 +804,7 @@ module Primitives where
                   ∷ ar (VO ⊗ ED) --wc
                   ∷ ar VO --bc
                   ∷ ari (BS ⊗ SL) VO --ids
-                  ∷ ari (BS ⊗ SL) VO --target
+                  ∷ ar ((BS ⊗ SL) ⊗ VO) --target
                   ∷ []) (ar []) ε
                   λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
                     wu wd bu bd wf bf wc bc ids target
