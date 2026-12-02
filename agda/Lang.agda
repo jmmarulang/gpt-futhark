@@ -766,15 +766,15 @@ module Primitives where
                   ∷ ar ED --bd
                   ∷ ar ED --wf
                   ∷ ar ED --bf
-                  ∷ ar (VO ⊗ ED) --wc
+                  -- ∷ ar (VO ⊗ ED) --wc
                   ∷ ar VO --bc
                   ∷ ari (BS ⊗ SL) VO --ids
                   ∷ []) (ar (BS ⊗ (SL ⊗ VO))) ε
                   λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-                    wu wd bu bd wf bf wc bc ids
+                    wu wd bu bd wf bf bc ids
                   → let
                       θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
-                            bo mask wm bm wu bu wd bd wf bf wc bc
+                            bo mask wm bm wu bu wd bd wf bf wt bc
                     in
                     gpt-forward {sl = SL} {vo = VO} {bs = BS} SC θ ids
 
@@ -801,15 +801,15 @@ module Primitives where
                   ∷ ar ED --bd
                   ∷ ar ED --wf
                   ∷ ar ED --bf
-                  ∷ ar (VO ⊗ ED) --wc
+                  -- ∷ ar (VO ⊗ ED) --wc
                   ∷ ar VO --bc
                   ∷ ari (BS ⊗ SL) VO --ids
                   ∷ ar ((BS ⊗ SL) ⊗ VO) --target
                   ∷ []) (ar []) ε
                   λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-                    wu wd bu bd wf bf wc bc ids target
+                    wu wd bu bd wf bf bc ids target
                   → let
                       θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
-                            bo mask wm bm wu bu wd bd wf bf wc bc
+                            bo mask wm bm wu bu wd bd wf bf wt bc
                     in
                     gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ ids target

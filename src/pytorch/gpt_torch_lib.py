@@ -88,7 +88,7 @@ class GPT(nn.Module):
         self.lm_head = nn.Linear(config.n_embd, config.vocab_size, bias=True)
 
         # Tied weights
-        # self.token_embedding_table.weight = self.lm_head.weight
+        self.token_embedding_table.weight = self.lm_head.weight
 
         # Better init
         self.apply(self._init_weights)
