@@ -679,13 +679,13 @@ module Primitives where
     ⟨_⟩ʷ : GPTW Γ sl ed ah hd fd vo → G-GPTW Γ sl ed ah hd fd vo
     ⟨_⟩ʷ p {Δ} ⦃ pf ⦄  = wk-gptp pf p
 
-    s-gpt-forward : ∀ {Γ} (sc : ℕ)
+    gpt-forwards : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ sl ed ah hd fd vo
                 → E Γ (ari sl vo)
                 → E Γ $ ar $ (sl ⊗ vo)
-    s-gpt-forward {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
-      Let ws := pick (θ .wt) ids In
-      Let x₀ := (⟨ θ .wp ⟩ ⊞ ws) In
+    gpt-forwards {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
+      -- Let ws := pick (θ .wt) ids In
+      Let x₀ := (⟨ θ .wp ⟩ ⊞ (pick (θ .wt) ids)) In
       Let x₁ := (m-rmsnorm {s = sl} ⟨ θ .wa ⟩ ⟨ θ .ba ⟩) x₀ In
       Let q  := (map {sl} (linear ⟨ θ .wqry ⟩ ⟨ θ .bqry ⟩)) x₁ In
       Let k  := (map {sl} (linear ⟨ θ .wkey ⟩ ⟨ θ .bkey ⟩)) x₁ In
@@ -706,15 +706,15 @@ module Primitives where
                 → GPTW Γ sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
-    gpt-forward {sl} {ed} {ah} {hd} {fd} {vo} {bs} sc θ batch =
-      Imap {bs} λ i → s-gpt-forward sc ⟨ θ ⟩ʷ (sel ⟨ batch ⟩ i)
+    gpt-forward {bs = bs} sc θ batch =
+      Imap {bs} λ i → gpt-forwards sc ⟨ θ ⟩ʷ (sel ⟨ batch ⟩ i)
 
     cross-entropy : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar $ bs ⊗ sl
-    cross-entropy {sl} {ed} {ah} {hd} {fd} {vo} {bs} sc θ batch target =
+    cross-entropy {sl} {bs = bs} sc θ batch target =
       Let logits := gpt-forward sc θ batch In
       Let x₀ := map {bs} (map {sl} λ x → ⊟ (ln $ softmax x)) logits In
       zipwith {bs}
@@ -725,7 +725,7 @@ module Primitives where
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
                 → E Γ $ ar []
-    gpt-loss {sl} {ed} {ah} {hd} {fd} {vo} {bs} sc θ batch target =
+    gpt-loss {sl} {bs = bs} sc θ batch target =
       Let logits := gpt-forward {bs = bs} sc θ batch In
       Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
       scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))

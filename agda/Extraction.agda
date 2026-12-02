@@ -317,7 +317,7 @@ module Extract where
       ▹ "bo"
       ▹ "mask"
       ▹ "wm"
-      ▹ "wb"
+      ▹ "bm"
       ▹ "wu"
       ▹ "wd"
       ▹ "bu"
