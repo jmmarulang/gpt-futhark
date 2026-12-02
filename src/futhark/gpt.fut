@@ -228,174 +228,172 @@ in x93[i91]))))))
 in ((isum3 bs 16 27 (\i2 i3 i4 -> x1[i2][i3][i4])) F./ fromi64 (bs * 16))))
 
 
--- def grad [bs]
---   (wt: [27][16]real)
---   (wp: [16][16]real)
---   (wa: [16]real) (ba: [16]real)
---   (wqry: [16][16]real) (bqry: [16]real)
---   (wkey: [16][16]real) (bkey: [16]real)
---   (wval: [16][16]real) (bval: [16]real)
---   (wo: [16][16]real) (bo: [16]real)
---   (mask: [16][16]real)
---   (wm: [16]real) (bm: [16]real)
---   (wu: [64][16]real) (bu: [64]real)
---   (wd: [16][64]real) (bd: [16]real)
---   (wf: [16]real) (bf: [16]real)
---   (wc: [27][16]real) (bc: [27]real)
---   (ids: [bs][16][1]i64)
---   (target: [bs][16][27]real) :
---   (
---   [27][16]real,            -- token embedding
---   [16][16]real,            -- position embedding
---   [16]real, [16]real,      -- att normalization
---   [16][16]real, [16]real,  -- query weights
---   [16][16]real, [16]real,  -- key weights
---   [16][16]real, [16]real,  -- val weights
---   [16][16]real, [16]real,  -- projection weights
---   [16]real, [16]real,      -- mlp normalization
---   [64][16]real, [64]real,  -- mpl up projection weights
---   [16][64]real, [16]real,  -- mlp down projection weights
---   [16]real, [16]real,      -- final normalization
---   [27][16]real, [27]real,  -- vocabulary projection weights
---   ) =
--- let x0 = (imap1 bs (\i1 -> (let x2 = (imap1 16 (\i16 -> (imap1 16 (\i17 -> wt[ids[i1][i16][0]][i17]))))
--- in (let x3 = (imap2 16 16 (\i18 i19 -> (wp[i18][i19] F.+ x2[i18][i19])))
--- in (let x4 = (imap1 16 (\i20 -> (let x21 = (imap1 16 (\i26 -> ((isum1 16 (\i27 -> x3[i20][i27])) F./ fromi64 16)))
--- in (let x22 = (imap1 16 (\i28 -> (x3[i20][i28] F.+ (F.neg x21[i28]))))
--- in (let x23 = ((isum1 16 (\i29 -> (x22[i29] F.* x22[i29]))) F./ fromi64 16)
--- in (let x24 = (F.sqrt (x23 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i25 -> (((x22[i25] F.* (one F./ x24)) F.* wa[i25]) F.+ ba[i25])))))))))
--- in (let x5 = (imap1 16 (\i30 -> (imap1 16 (\i31 -> ((isum1 16 (\i32 -> (wqry[i31][i32] F.* x4[i30][i32]))) F.+ bqry[i31])))))
--- in (let x6 = (imap1 16 (\i33 -> (imap1 16 (\i34 -> ((isum1 16 (\i35 -> (wkey[i34][i35] F.* x4[i33][i35]))) F.+ bkey[i34])))))
--- in (let x7 = (imap1 16 (\i36 -> (imap1 16 (\i37 -> ((isum1 16 (\i38 -> (wval[i37][i38] F.* x4[i36][i38]))) F.+ bval[i37])))))
--- in (let x8 = (imap1 4 (\i39 -> (let x40 = (imap1 16 (\i42 -> (let x44 = (isoftmax1 16 (\i43 -> (((isum1 4 (\i46 -> (x5[i42][((i39 * 4) + i46)] F.* x6[i43][((i39 * 4) + i46)]))) F./ fromi64 2) F.+ mask[i42][i43])))
--- in (imap1 16 (\i45 -> x44[i45])))))
--- in (imap1 16 (\i41 -> (imap1 4 (\i47 -> (isum1 16 (\i48 -> (x40[i41][i48] F.* x7[i48][((i39 * 4) + i47)]))))))))))
--- in (let x9 = (imap1 16 (\i49 -> (imap1 16 (\i50 -> x8[(i50 / 4)][i49][(i50 % 4)]))))
--- in (let x10 = (imap1 16 (\i51 -> (imap1 16 (\i52 -> (x3[i51][i52] F.+ ((isum1 16 (\i53 -> (wo[i52][i53] F.* x9[i51][i53]))) F.+ bo[i52]))))))
--- in (let x11 = (imap1 16 (\i54 -> (let x55 = (imap1 16 (\i60 -> ((isum1 16 (\i61 -> x10[i54][i61])) F./ fromi64 16)))
--- in (let x56 = (imap1 16 (\i62 -> (x10[i54][i62] F.+ (F.neg x55[i62]))))
--- in (let x57 = ((isum1 16 (\i63 -> (x56[i63] F.* x56[i63]))) F./ fromi64 16)
--- in (let x58 = (F.sqrt (x57 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i59 -> (((x56[i59] F.* (one F./ x58)) F.* wm[i59]) F.+ bm[i59])))))))))
--- in (let x12 = (imap2 16 64 (\i64 i65 -> (F.max ((isum1 16 (\i66 -> (wu[i65][i66] F.* x11[i64][i66]))) F.+ bu[i65]) zero)))
--- in (let x13 = (imap1 16 (\i67 -> (imap1 16 (\i68 -> (x10[i67][i68] F.+ ((isum1 64 (\i69 -> (wd[i68][i69] F.* x12[i67][i69]))) F.+ bd[i68]))))))
--- in (let x14 = (imap1 16 (\i70 -> (let x71 = (imap1 16 (\i76 -> ((isum1 16 (\i77 -> x13[i70][i77])) F./ fromi64 16)))
--- in (let x72 = (imap1 16 (\i78 -> (x13[i70][i78] F.+ (F.neg x71[i78]))))
--- in (let x73 = ((isum1 16 (\i79 -> (x72[i79] F.* x72[i79]))) F./ fromi64 16)
--- in (let x74 = (F.sqrt (x73 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i75 -> (((x72[i75] F.* (one F./ x74)) F.* wf[i75]) F.+ bf[i75])))))))))
--- in (imap1 16 (\i15 -> (imap1 27 (\i80 -> ((isum1 16 (\i81 -> (wc[i80][i81] F.* x14[i15][i81]))) F.+ bc[i80]))))))))))))))))))))
--- let x82 = (imap3 bs 16 27 (\i83 i84 i85 -> (one F./ fromi64 (bs * 16))))
--- let x86 = (imap1 bs (\i87 -> (imap1 16 (\i88 -> (let x90 = (isoftmax1 27 (\i89 -> x0[i87][i88][i89]))
--- in (imap1 27 (\i91 -> x90[i91])))))))
--- let x92 = (imap1 bs (\i93 -> (imap1 16 (\i94 -> (imap1 27 (\i97 -> (F.neg ((target[i93][i94][i97] F.* x82[i93][i94][i97]) F.* (one F./ (let x96 = (isoftmax1 27 (\i95 -> x0[i93][i94][i95]))
--- in x96[i97]))))))))))
--- let x98 = (imap1 bs (\i99 -> (imap1 16 (\i100 -> (isum1 27 (\i101 -> (x92[i99][i100][i101] F.* x86[i99][i100][i101])))))))
--- let x102 = (imap1 bs (\i103 -> (imap1 16 (\i104 -> (imap1 27 (\i105 -> (x86[i103][i104][i105] F.* (x92[i103][i104][i105] F.+ (F.neg x98[i103][i104])))))))))
--- let x106 = (imap1 bs (\i107 -> (imap1 16 (\i108 -> (imap1 16 (\i109 -> wt[ids[i107][i108][0]][i109]))))))
--- let x110 = (imap1 bs (\i111 -> (imap2 16 16 (\i112 i113 -> (wp[i112][i113] F.+ x106[i111][i112][i113])))))
--- let x114 = (imap1 bs (\i115 -> (imap1 16 (\i116 -> (let x117 = (imap1 16 (\i122 -> ((isum1 16 (\i123 -> x110[i115][i116][i123])) F./ fromi64 16)))
--- in (let x118 = (imap1 16 (\i124 -> (x110[i115][i116][i124] F.+ (F.neg x117[i124]))))
--- in (let x119 = ((isum1 16 (\i125 -> (x118[i125] F.* x118[i125]))) F./ fromi64 16)
--- in (let x120 = (F.sqrt (x119 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i121 -> (((x118[i121] F.* (one F./ x120)) F.* wa[i121]) F.+ ba[i121])))))))))))
--- let x126 = (imap1 bs (\i127 -> (imap1 16 (\i128 -> (imap1 16 (\i129 -> ((isum1 16 (\i130 -> (wqry[i129][i130] F.* x114[i127][i128][i130]))) F.+ bqry[i129])))))))
--- let x131 = (imap1 bs (\i132 -> (imap1 16 (\i133 -> (imap1 16 (\i134 -> ((isum1 16 (\i135 -> (wkey[i134][i135] F.* x114[i132][i133][i135]))) F.+ bkey[i134])))))))
--- let x136 = (imap1 bs (\i137 -> (imap1 16 (\i138 -> (imap1 16 (\i139 -> ((isum1 16 (\i140 -> (wval[i139][i140] F.* x114[i137][i138][i140]))) F.+ bval[i139])))))))
--- let x141 = (imap1 bs (\i142 -> (imap1 4 (\i143 -> (let x144 = (imap1 16 (\i146 -> (let x148 = (isoftmax1 16 (\i147 -> (((isum1 4 (\i150 -> (x126[i142][i146][((i143 * 4) + i150)] F.* x131[i142][i147][((i143 * 4) + i150)]))) F./ fromi64 2) F.+ mask[i146][i147])))
--- in (imap1 16 (\i149 -> x148[i149])))))
--- in (imap1 16 (\i145 -> (imap1 4 (\i151 -> (isum1 16 (\i152 -> (x144[i145][i152] F.* x136[i142][i152][((i143 * 4) + i151)]))))))))))))
--- let x153 = (imap1 bs (\i154 -> (imap1 16 (\i155 -> (imap1 16 (\i156 -> x141[i154][(i156 / 4)][i155][(i156 % 4)]))))))
--- let x157 = (imap1 bs (\i158 -> (imap1 16 (\i159 -> (imap1 16 (\i160 -> (x110[i158][i159][i160] F.+ ((isum1 16 (\i161 -> (wo[i160][i161] F.* x153[i158][i159][i161]))) F.+ bo[i160]))))))))
--- let x162 = (imap1 bs (\i163 -> (imap1 16 (\i164 -> (let x165 = (imap1 16 (\i170 -> ((isum1 16 (\i171 -> x157[i163][i164][i171])) F./ fromi64 16)))
--- in (let x166 = (imap1 16 (\i172 -> (x157[i163][i164][i172] F.+ (F.neg x165[i172]))))
--- in (let x167 = ((isum1 16 (\i173 -> (x166[i173] F.* x166[i173]))) F./ fromi64 16)
--- in (let x168 = (F.sqrt (x167 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i169 -> (((x166[i169] F.* (one F./ x168)) F.* wm[i169]) F.+ bm[i169])))))))))))
--- let x174 = (imap1 bs (\i175 -> (imap2 16 64 (\i176 i177 -> (F.max ((isum1 16 (\i178 -> (wu[i177][i178] F.* x162[i175][i176][i178]))) F.+ bu[i177]) zero)))))
--- let x179 = (imap1 bs (\i180 -> (imap1 16 (\i181 -> (imap1 16 (\i182 -> (x157[i180][i181][i182] F.+ ((isum1 64 (\i183 -> (wd[i182][i183] F.* x174[i180][i181][i183]))) F.+ bd[i182]))))))))
--- let x184 = (imap1 bs (\i185 -> (imap1 16 (\i186 -> (let x187 = (imap1 16 (\i192 -> ((isum1 16 (\i193 -> x179[i185][i186][i193])) F./ fromi64 16)))
--- in (let x188 = (imap1 16 (\i194 -> (x179[i185][i186][i194] F.+ (F.neg x187[i194]))))
--- in (let x189 = ((isum1 16 (\i195 -> (x188[i195] F.* x188[i195]))) F./ fromi64 16)
--- in (let x190 = (F.sqrt (x189 F.+ (one F./ fromi64 100000)))
--- in (imap1 16 (\i191 -> (((x188[i191] F.* (one F./ x190)) F.* wf[i191]) F.+ bf[i191])))))))))))
--- let x196 = (imap1 bs (\i197 -> (imap1 16 (\i198 -> (imap1 16 (\i199 -> (isum1 27 (\i200 -> (wc[i200][i199] F.* x102[i197][i198][i200])))))))))
--- let x201 = (imap1 bs (\i202 -> (imap1 16 (\i203 -> (imap1 16 (\i204 -> ((isum1 16 (\i205 -> x179[i202][i203][i205])) F./ fromi64 16)))))))
--- let x206 = (imap1 bs (\i207 -> (imap1 16 (\i208 -> (imap1 16 (\i209 -> (x179[i207][i208][i209] F.+ (F.neg x201[i207][i208][i209]))))))))
--- let x210 = (imap1 bs (\i211 -> (imap1 16 (\i212 -> (imap1 16 (\i213 -> (x206[i211][i212][i213] F.* x206[i211][i212][i213])))))))
--- let x214 = (imap1 bs (\i215 -> (imap1 16 (\i216 -> ((isum1 16 (\i217 -> x210[i215][i216][i217])) F./ fromi64 16)))))
--- let x218 = (imap1 bs (\i219 -> (imap1 16 (\i220 -> (F.sqrt (x214[i219][i220] F.+ (one F./ fromi64 100000)))))))
--- let x221 = (imap1 bs (\i222 -> (imap1 16 (\i223 -> (F.neg ((one F./ x218[i222][i223]) F.* ((isum1 16 (\i224 -> (x206[i222][i223][i224] F.* (x196[i222][i223][i224] F.* wf[i224])))) F.* (one F./ x218[i222][i223]))))))))
--- let x225 = (imap1 bs (\i226 -> (imap1 16 (\i227 -> (x221[i226][i227] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x214[i226][i227] F.+ (one F./ fromi64 100000))))))))))
--- let x228 = (imap1 bs (\i229 -> (imap1 16 (\i230 -> (imap1 16 (\i231 -> (x225[i229][i230] F./ fromi64 16)))))))
--- let x232 = (imap1 bs (\i233 -> (imap1 16 (\i234 -> (imap1 16 (\i235 -> ((((x196[i233][i234][i235] F.* wf[i235]) F.* (one F./ x218[i233][i234])) F.+ (x206[i233][i234][i235] F.* x228[i233][i234][i235])) F.+ (x228[i233][i234][i235] F.* x206[i233][i234][i235]))))))))
--- let x236 = (imap1 bs (\i237 -> (imap1 16 (\i238 -> (imap1 16 (\i239 -> (F.neg x232[i237][i238][i239])))))))
--- let x240 = (imap1 bs (\i241 -> (imap1 16 (\i242 -> (imap1 16 (\i243 -> (x232[i241][i242][i243] F.+ (isum1 16 (\i244 -> (x236[i241][i242][i244] F./ fromi64 16))))))))))
--- let x245 = (imap1 bs (\i246 -> (imap1 16 (\i247 -> (imap1 64 (\i248 -> (isum1 16 (\i249 -> (wd[i249][i248] F.* x240[i246][i247][i249])))))))))
--- let x250 = (imap1 bs (\i251 -> (imap1 16 (\i252 -> (imap1 16 (\i253 -> (isum1 64 (\i254 -> (wu[i254][i253] F.* ((indicatorp ((isum1 16 (\i255 -> (wu[i254][i255] F.* x162[i251][i252][i255]))) F.+ bu[i254])) F.* x245[i251][i252][i254]))))))))))
--- let x256 = (imap1 bs (\i257 -> (imap1 16 (\i258 -> (imap1 16 (\i259 -> ((isum1 16 (\i260 -> x157[i257][i258][i260])) F./ fromi64 16)))))))
--- let x261 = (imap1 bs (\i262 -> (imap1 16 (\i263 -> (imap1 16 (\i264 -> (x157[i262][i263][i264] F.+ (F.neg x256[i262][i263][i264]))))))))
--- let x265 = (imap1 bs (\i266 -> (imap1 16 (\i267 -> (imap1 16 (\i268 -> (x261[i266][i267][i268] F.* x261[i266][i267][i268])))))))
--- let x269 = (imap1 bs (\i270 -> (imap1 16 (\i271 -> ((isum1 16 (\i272 -> x265[i270][i271][i272])) F./ fromi64 16)))))
--- let x273 = (imap1 bs (\i274 -> (imap1 16 (\i275 -> (F.sqrt (x269[i274][i275] F.+ (one F./ fromi64 100000)))))))
--- let x276 = (imap1 bs (\i277 -> (imap1 16 (\i278 -> (F.neg ((one F./ x273[i277][i278]) F.* ((isum1 16 (\i279 -> (x261[i277][i278][i279] F.* (x250[i277][i278][i279] F.* wm[i279])))) F.* (one F./ x273[i277][i278]))))))))
--- let x280 = (imap1 bs (\i281 -> (imap1 16 (\i282 -> (x276[i281][i282] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x269[i281][i282] F.+ (one F./ fromi64 100000))))))))))
--- let x283 = (imap1 bs (\i284 -> (imap1 16 (\i285 -> (imap1 16 (\i286 -> (x280[i284][i285] F./ fromi64 16)))))))
--- let x287 = (imap1 bs (\i288 -> (imap1 16 (\i289 -> (imap1 16 (\i290 -> ((((x250[i288][i289][i290] F.* wm[i290]) F.* (one F./ x273[i288][i289])) F.+ (x261[i288][i289][i290] F.* x283[i288][i289][i290])) F.+ (x283[i288][i289][i290] F.* x261[i288][i289][i290]))))))))
--- let x291 = (imap1 bs (\i292 -> (imap1 16 (\i293 -> (imap1 16 (\i294 -> (F.neg x287[i292][i293][i294])))))))
--- let x295 = (imap1 bs (\i296 -> (imap1 16 (\i297 -> (imap1 16 (\i298 -> (x240[i296][i297][i298] F.+ (x287[i296][i297][i298] F.+ (isum1 16 (\i299 -> (x291[i296][i297][i299] F./ fromi64 16)))))))))))
--- let x300 = (imap1 bs (\i301 -> (imap1 16 (\i302 -> (imap1 16 (\i303 -> (isum1 16 (\i304 -> (wo[i304][i303] F.* x295[i301][i302][i304])))))))))
--- let x305 = (imap1 bs (\i306 -> (imap1 4 (\i307 -> (imap1 16 (\i308 -> (imap1 4 (\i309 -> x300[i306][i308][((i307 * 4) + i309)]))))))))
--- let x310 = (imap1 bs (\i311 -> (imap1 4 (\i312 -> (imap1 16 (\i313 -> (let x315 = (isoftmax1 16 (\i314 -> (((isum1 4 (\i317 -> (x126[i311][i313][((i312 * 4) + i317)] F.* x131[i311][i314][((i312 * 4) + i317)]))) F./ fromi64 2) F.+ mask[i313][i314])))
--- in (imap1 16 (\i316 -> x315[i316])))))))))
--- let x318 = (imap1 bs (\i319 -> (imap1 4 (\i320 -> (imap1 16 (\i321 -> (imap1 16 (\i322 -> (isum1 4 (\i323 -> (x305[i319][i320][i321][i323] F.* x136[i319][i322][((i320 * 4) + i323)])))))))))))
--- let x324 = (imap1 bs (\i325 -> (imap1 4 (\i326 -> (imap1 16 (\i327 -> (imap1 16 (\i328 -> x318[i325][i326][i327][i328]))))))))
--- let x329 = (imap1 bs (\i330 -> (imap1 4 (\i331 -> (imap1 16 (\i332 -> (isum1 16 (\i333 -> (x324[i330][i331][i332][i333] F.* x310[i330][i331][i332][i333])))))))))
--- let x334 = (imap1 bs (\i335 -> (imap1 16 (\i336 -> (imap1 16 (\i337 -> (isum1 16 (\i338 -> (x310[i335][(i337 / 4)][i338][i336] F.* x305[i335][(i337 / 4)][i338][(i337 % 4)])))))))))
--- let x339 = (imap1 bs (\i340 -> (imap1 16 (\i341 -> (imap1 16 (\i342 -> (isum1 16 (\i343 -> (x126[i340][i343][(((i342 / 4) * 4) + (i342 % 4))] F.* ((x310[i340][(i342 / 4)][i343][i341] F.* (x324[i340][(i342 / 4)][i343][i341] F.+ (F.neg x329[i340][(i342 / 4)][i343]))) F./ fromi64 2))))))))))
--- let x344 = (imap1 bs (\i345 -> (imap1 16 (\i346 -> (imap1 16 (\i347 -> (isum1 16 (\i348 -> (((x310[i345][(i347 / 4)][i346][i348] F.* (x324[i345][(i347 / 4)][i346][i348] F.+ (F.neg x329[i345][(i347 / 4)][i346]))) F./ fromi64 2) F.* x131[i345][i348][(((i347 / 4) * 4) + (i347 % 4))])))))))))
--- let x349 = (imap1 bs (\i350 -> (imap1 16 (\i351 -> (imap1 16 (\i352 -> (((isum1 16 (\i353 -> (wval[i353][i352] F.* x334[i350][i351][i353]))) F.+ (isum1 16 (\i354 -> (wkey[i354][i352] F.* x339[i350][i351][i354])))) F.+ (isum1 16 (\i355 -> (wqry[i355][i352] F.* x344[i350][i351][i355]))))))))))
--- let x356 = (imap1 bs (\i357 -> (imap1 16 (\i358 -> (imap1 16 (\i359 -> ((isum1 16 (\i360 -> x110[i357][i358][i360])) F./ fromi64 16)))))))
--- let x361 = (imap1 bs (\i362 -> (imap1 16 (\i363 -> (imap1 16 (\i364 -> (x110[i362][i363][i364] F.+ (F.neg x356[i362][i363][i364]))))))))
--- let x365 = (imap1 bs (\i366 -> (imap1 16 (\i367 -> (imap1 16 (\i368 -> (x361[i366][i367][i368] F.* x361[i366][i367][i368])))))))
--- let x369 = (imap1 bs (\i370 -> (imap1 16 (\i371 -> ((isum1 16 (\i372 -> x365[i370][i371][i372])) F./ fromi64 16)))))
--- let x373 = (imap1 bs (\i374 -> (imap1 16 (\i375 -> (F.sqrt (x369[i374][i375] F.+ (one F./ fromi64 100000)))))))
--- let x376 = (imap1 bs (\i377 -> (imap1 16 (\i378 -> (F.neg ((one F./ x373[i377][i378]) F.* ((isum1 16 (\i379 -> (x361[i377][i378][i379] F.* (x349[i377][i378][i379] F.* wa[i379])))) F.* (one F./ x373[i377][i378]))))))))
--- let x380 = (imap1 bs (\i381 -> (imap1 16 (\i382 -> (x376[i381][i382] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x369[i381][i382] F.+ (one F./ fromi64 100000))))))))))
--- let x383 = (imap1 bs (\i384 -> (imap1 16 (\i385 -> (imap1 16 (\i386 -> (x380[i384][i385] F./ fromi64 16)))))))
--- let x387 = (imap1 bs (\i388 -> (imap1 16 (\i389 -> (imap1 16 (\i390 -> ((((x349[i388][i389][i390] F.* wa[i390]) F.* (one F./ x373[i388][i389])) F.+ (x361[i388][i389][i390] F.* x383[i388][i389][i390])) F.+ (x383[i388][i389][i390] F.* x361[i388][i389][i390]))))))))
--- let x391 = (imap1 bs (\i392 -> (imap1 16 (\i393 -> (imap1 16 (\i394 -> (F.neg x387[i392][i393][i394])))))))
--- let x395 = (imap1 bs (\i396 -> (imap1 16 (\i397 -> (imap1 16 (\i398 -> (x295[i396][i397][i398] F.+ (x387[i396][i397][i398] F.+ (isum1 16 (\i399 -> (x391[i396][i397][i399] F./ fromi64 16)))))))))))
--- let x400 = (imap1 bs (\i401 -> (imap2 16 16 (\i402 i403 -> x395[i401][i402][i403]))))
+def grad [bs]
+  (wt: [27][16]real)
+  (wp: [16][16]real)
+  (wa: [16]real) (ba: [16]real)
+  (wqry: [16][16]real) (bqry: [16]real)
+  (wkey: [16][16]real) (bkey: [16]real)
+  (wval: [16][16]real) (bval: [16]real)
+  (wo: [16][16]real) (bo: [16]real)
+  (mask: [16][16]real)
+  (wm: [16]real) (bm: [16]real)
+  (wu: [64][16]real) (bu: [64]real)
+  (wd: [16][64]real) (bd: [16]real)
+  (wf: [16]real) (bf: [16]real)
+  (bc: [27]real)
+  -- (wc: [27][16]real) (bc: [27]real)
+  (ids: [bs][16][1]i64)
+  (target: [bs][16][27]real) :
+  (
+  [27][16]real,            -- token embedding
+  [16][16]real,            -- position embedding
+  [16]real, [16]real,      -- att normalization
+  [16][16]real, [16]real,  -- query weights
+  [16][16]real, [16]real,  -- key weights
+  [16][16]real, [16]real,  -- val weights
+  [16][16]real, [16]real,  -- projection weights
+  [16]real, [16]real,      -- mlp normalization
+  [64][16]real, [64]real,  -- mpl up projection weights
+  [16][64]real, [16]real,  -- mlp down projection weights
+  [16]real, [16]real,      -- final normalization
+  [27]real,  -- vocabulary projection weights
+  -- [27][16]real, [27]real,  -- vocabulary projection weights
+  ) =
+let x0 = (imap1 bs (\i1 -> (let x2 = (imap1 16 (\i15 -> (imap1 16 (\i16 -> (wp[i15][i16] F.+ wt[ids[i1][i15][0]][i16])))))
+in (let x3 = (imap1 16 (\i17 -> (let x18 = (imap1 16 (\i23 -> ((isum1 16 (\i24 -> x2[i17][i24])) F./ fromi64 16)))
+in (let x19 = (imap1 16 (\i25 -> (x2[i17][i25] F.+ (F.neg x18[i25]))))
+in (let x20 = ((isum1 16 (\i26 -> (x19[i26] F.* x19[i26]))) F./ fromi64 16)
+in (let x21 = (F.sqrt (x20 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i22 -> (((x19[i22] F.* (one F./ x21)) F.* wa[i22]) F.+ ba[i22])))))))))
+in (let x4 = (imap1 16 (\i27 -> (imap1 16 (\i28 -> ((isum1 16 (\i29 -> (wqry[i28][i29] F.* x3[i27][i29]))) F.+ bqry[i28])))))
+in (let x5 = (imap1 16 (\i30 -> (imap1 16 (\i31 -> ((isum1 16 (\i32 -> (wkey[i31][i32] F.* x3[i30][i32]))) F.+ bkey[i31])))))
+in (let x6 = (imap1 16 (\i33 -> (imap1 16 (\i34 -> ((isum1 16 (\i35 -> (wval[i34][i35] F.* x3[i33][i35]))) F.+ bval[i34])))))
+in (let x7 = (imap1 4 (\i36 -> (let x37 = (imap1 16 (\i39 -> (let x41 = (isoftmax1 16 (\i40 -> (((isum1 4 (\i43 -> (x4[i39][((i36 * 4) + i43)] F.* x5[i40][((i36 * 4) + i43)]))) F./ fromi64 2) F.+ mask[i39][i40])))
+in (imap1 16 (\i42 -> x41[i42])))))
+in (imap1 16 (\i38 -> (imap1 4 (\i44 -> (isum1 16 (\i45 -> (x37[i38][i45] F.* x6[i45][((i36 * 4) + i44)]))))))))))
+in (let x8 = (imap1 16 (\i46 -> (imap1 16 (\i47 -> x7[(i47 / 4)][i46][(i47 % 4)]))))
+in (let x9 = (imap1 16 (\i48 -> (imap1 16 (\i49 -> (x2[i48][i49] F.+ ((isum1 16 (\i50 -> (wo[i49][i50] F.* x8[i48][i50]))) F.+ bo[i49]))))))
+in (let x10 = (imap1 16 (\i51 -> (let x52 = (imap1 16 (\i57 -> ((isum1 16 (\i58 -> x9[i51][i58])) F./ fromi64 16)))
+in (let x53 = (imap1 16 (\i59 -> (x9[i51][i59] F.+ (F.neg x52[i59]))))
+in (let x54 = ((isum1 16 (\i60 -> (x53[i60] F.* x53[i60]))) F./ fromi64 16)
+in (let x55 = (F.sqrt (x54 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i56 -> (((x53[i56] F.* (one F./ x55)) F.* wm[i56]) F.+ bm[i56])))))))))
+in (let x11 = (imap2 16 64 (\i61 i62 -> (F.max ((isum1 16 (\i63 -> (wu[i62][i63] F.* x10[i61][i63]))) F.+ bu[i62]) zero)))
+in (let x12 = (imap1 16 (\i64 -> (imap1 16 (\i65 -> (x9[i64][i65] F.+ ((isum1 64 (\i66 -> (wd[i65][i66] F.* x11[i64][i66]))) F.+ bd[i65]))))))
+in (let x13 = (imap1 16 (\i67 -> (let x68 = (imap1 16 (\i73 -> ((isum1 16 (\i74 -> x12[i67][i74])) F./ fromi64 16)))
+in (let x69 = (imap1 16 (\i75 -> (x12[i67][i75] F.+ (F.neg x68[i75]))))
+in (let x70 = ((isum1 16 (\i76 -> (x69[i76] F.* x69[i76]))) F./ fromi64 16)
+in (let x71 = (F.sqrt (x70 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i72 -> (((x69[i72] F.* (one F./ x71)) F.* wf[i72]) F.+ bf[i72])))))))))
+in (imap1 16 (\i14 -> (imap1 27 (\i77 -> ((isum1 16 (\i78 -> (wt[i77][i78] F.* x13[i14][i78]))) F.+ bc[i77])))))))))))))))))))
+let x79 = (imap3 bs 16 27 (\i80 i81 i82 -> (one F./ fromi64 (bs * 16))))
+let x83 = (imap1 bs (\i84 -> (imap1 16 (\i85 -> (let x87 = (isoftmax1 27 (\i86 -> x0[i84][i85][i86]))
+in (imap1 27 (\i88 -> x87[i88])))))))
+let x89 = (imap1 bs (\i90 -> (imap1 16 (\i91 -> (imap1 27 (\i94 -> (F.neg ((target[i90][i91][i94] F.* x79[i90][i91][i94]) F.* (one F./ (let x93 = (isoftmax1 27 (\i92 -> x0[i90][i91][i92]))
+in x93[i94]))))))))))
+let x95 = (imap1 bs (\i96 -> (imap1 16 (\i97 -> (isum1 27 (\i98 -> (x89[i96][i97][i98] F.* x83[i96][i97][i98])))))))
+let x99 = (imap1 bs (\i100 -> (imap1 16 (\i101 -> (imap1 27 (\i102 -> (x83[i100][i101][i102] F.* (x89[i100][i101][i102] F.+ (F.neg x95[i100][i101])))))))))
+let x103 = (imap1 bs (\i104 -> (imap1 16 (\i105 -> (imap1 16 (\i106 -> (wp[i105][i106] F.+ wt[ids[i104][i105][0]][i106])))))))
+let x107 = (imap1 bs (\i108 -> (imap1 16 (\i109 -> (let x110 = (imap1 16 (\i115 -> ((isum1 16 (\i116 -> x103[i108][i109][i116])) F./ fromi64 16)))
+in (let x111 = (imap1 16 (\i117 -> (x103[i108][i109][i117] F.+ (F.neg x110[i117]))))
+in (let x112 = ((isum1 16 (\i118 -> (x111[i118] F.* x111[i118]))) F./ fromi64 16)
+in (let x113 = (F.sqrt (x112 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i114 -> (((x111[i114] F.* (one F./ x113)) F.* wa[i114]) F.+ ba[i114])))))))))))
+let x119 = (imap1 bs (\i120 -> (imap1 16 (\i121 -> (imap1 16 (\i122 -> ((isum1 16 (\i123 -> (wqry[i122][i123] F.* x107[i120][i121][i123]))) F.+ bqry[i122])))))))
+let x124 = (imap1 bs (\i125 -> (imap1 16 (\i126 -> (imap1 16 (\i127 -> ((isum1 16 (\i128 -> (wkey[i127][i128] F.* x107[i125][i126][i128]))) F.+ bkey[i127])))))))
+let x129 = (imap1 bs (\i130 -> (imap1 16 (\i131 -> (imap1 16 (\i132 -> ((isum1 16 (\i133 -> (wval[i132][i133] F.* x107[i130][i131][i133]))) F.+ bval[i132])))))))
+let x134 = (imap1 bs (\i135 -> (imap1 4 (\i136 -> (let x137 = (imap1 16 (\i139 -> (let x141 = (isoftmax1 16 (\i140 -> (((isum1 4 (\i143 -> (x119[i135][i139][((i136 * 4) + i143)] F.* x124[i135][i140][((i136 * 4) + i143)]))) F./ fromi64 2) F.+ mask[i139][i140])))
+in (imap1 16 (\i142 -> x141[i142])))))
+in (imap1 16 (\i138 -> (imap1 4 (\i144 -> (isum1 16 (\i145 -> (x137[i138][i145] F.* x129[i135][i145][((i136 * 4) + i144)]))))))))))))
+let x146 = (imap1 bs (\i147 -> (imap1 16 (\i148 -> (imap1 16 (\i149 -> x134[i147][(i149 / 4)][i148][(i149 % 4)]))))))
+let x150 = (imap1 bs (\i151 -> (imap1 16 (\i152 -> (imap1 16 (\i153 -> (x103[i151][i152][i153] F.+ ((isum1 16 (\i154 -> (wo[i153][i154] F.* x146[i151][i152][i154]))) F.+ bo[i153]))))))))
+let x155 = (imap1 bs (\i156 -> (imap1 16 (\i157 -> (let x158 = (imap1 16 (\i163 -> ((isum1 16 (\i164 -> x150[i156][i157][i164])) F./ fromi64 16)))
+in (let x159 = (imap1 16 (\i165 -> (x150[i156][i157][i165] F.+ (F.neg x158[i165]))))
+in (let x160 = ((isum1 16 (\i166 -> (x159[i166] F.* x159[i166]))) F./ fromi64 16)
+in (let x161 = (F.sqrt (x160 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i162 -> (((x159[i162] F.* (one F./ x161)) F.* wm[i162]) F.+ bm[i162])))))))))))
+let x167 = (imap1 bs (\i168 -> (imap2 16 64 (\i169 i170 -> (F.max ((isum1 16 (\i171 -> (wu[i170][i171] F.* x155[i168][i169][i171]))) F.+ bu[i170]) zero)))))
+let x172 = (imap1 bs (\i173 -> (imap1 16 (\i174 -> (imap1 16 (\i175 -> (x150[i173][i174][i175] F.+ ((isum1 64 (\i176 -> (wd[i175][i176] F.* x167[i173][i174][i176]))) F.+ bd[i175]))))))))
+let x177 = (imap1 bs (\i178 -> (imap1 16 (\i179 -> (let x180 = (imap1 16 (\i185 -> ((isum1 16 (\i186 -> x172[i178][i179][i186])) F./ fromi64 16)))
+in (let x181 = (imap1 16 (\i187 -> (x172[i178][i179][i187] F.+ (F.neg x180[i187]))))
+in (let x182 = ((isum1 16 (\i188 -> (x181[i188] F.* x181[i188]))) F./ fromi64 16)
+in (let x183 = (F.sqrt (x182 F.+ (one F./ fromi64 100000)))
+in (imap1 16 (\i184 -> (((x181[i184] F.* (one F./ x183)) F.* wf[i184]) F.+ bf[i184])))))))))))
+let x189 = (imap1 bs (\i190 -> (imap1 16 (\i191 -> (imap1 16 (\i192 -> (isum1 27 (\i193 -> (wt[i193][i192] F.* x99[i190][i191][i193])))))))))
+let x194 = (imap1 bs (\i195 -> (imap1 16 (\i196 -> (imap1 16 (\i197 -> ((isum1 16 (\i198 -> x172[i195][i196][i198])) F./ fromi64 16)))))))
+let x199 = (imap1 bs (\i200 -> (imap1 16 (\i201 -> (imap1 16 (\i202 -> (x172[i200][i201][i202] F.+ (F.neg x194[i200][i201][i202]))))))))
+let x203 = (imap1 bs (\i204 -> (imap1 16 (\i205 -> (imap1 16 (\i206 -> (x199[i204][i205][i206] F.* x199[i204][i205][i206])))))))
+let x207 = (imap1 bs (\i208 -> (imap1 16 (\i209 -> ((isum1 16 (\i210 -> x203[i208][i209][i210])) F./ fromi64 16)))))
+let x211 = (imap1 bs (\i212 -> (imap1 16 (\i213 -> (F.sqrt (x207[i212][i213] F.+ (one F./ fromi64 100000)))))))
+let x214 = (imap1 bs (\i215 -> (imap1 16 (\i216 -> (F.neg ((one F./ x211[i215][i216]) F.* ((isum1 16 (\i217 -> (x199[i215][i216][i217] F.* (x189[i215][i216][i217] F.* wf[i217])))) F.* (one F./ x211[i215][i216]))))))))
+let x218 = (imap1 bs (\i219 -> (imap1 16 (\i220 -> (x214[i219][i220] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x207[i219][i220] F.+ (one F./ fromi64 100000))))))))))
+let x221 = (imap1 bs (\i222 -> (imap1 16 (\i223 -> (imap1 16 (\i224 -> (x218[i222][i223] F./ fromi64 16)))))))
+let x225 = (imap1 bs (\i226 -> (imap1 16 (\i227 -> (imap1 16 (\i228 -> ((((x189[i226][i227][i228] F.* wf[i228]) F.* (one F./ x211[i226][i227])) F.+ (x199[i226][i227][i228] F.* x221[i226][i227][i228])) F.+ (x221[i226][i227][i228] F.* x199[i226][i227][i228]))))))))
+let x229 = (imap1 bs (\i230 -> (imap1 16 (\i231 -> (imap1 16 (\i232 -> (F.neg x225[i230][i231][i232])))))))
+let x233 = (imap1 bs (\i234 -> (imap1 16 (\i235 -> (imap1 16 (\i236 -> (x225[i234][i235][i236] F.+ (isum1 16 (\i237 -> (x229[i234][i235][i237] F./ fromi64 16))))))))))
+let x238 = (imap1 bs (\i239 -> (imap1 16 (\i240 -> (imap1 64 (\i241 -> (isum1 16 (\i242 -> (wd[i242][i241] F.* x233[i239][i240][i242])))))))))
+let x243 = (imap1 bs (\i244 -> (imap1 16 (\i245 -> (imap1 16 (\i246 -> (isum1 64 (\i247 -> (wu[i247][i246] F.* ((indicatorp ((isum1 16 (\i248 -> (wu[i247][i248] F.* x155[i244][i245][i248]))) F.+ bu[i247])) F.* x238[i244][i245][i247]))))))))))
+let x249 = (imap1 bs (\i250 -> (imap1 16 (\i251 -> (imap1 16 (\i252 -> ((isum1 16 (\i253 -> x150[i250][i251][i253])) F./ fromi64 16)))))))
+let x254 = (imap1 bs (\i255 -> (imap1 16 (\i256 -> (imap1 16 (\i257 -> (x150[i255][i256][i257] F.+ (F.neg x249[i255][i256][i257]))))))))
+let x258 = (imap1 bs (\i259 -> (imap1 16 (\i260 -> (imap1 16 (\i261 -> (x254[i259][i260][i261] F.* x254[i259][i260][i261])))))))
+let x262 = (imap1 bs (\i263 -> (imap1 16 (\i264 -> ((isum1 16 (\i265 -> x258[i263][i264][i265])) F./ fromi64 16)))))
+let x266 = (imap1 bs (\i267 -> (imap1 16 (\i268 -> (F.sqrt (x262[i267][i268] F.+ (one F./ fromi64 100000)))))))
+let x269 = (imap1 bs (\i270 -> (imap1 16 (\i271 -> (F.neg ((one F./ x266[i270][i271]) F.* ((isum1 16 (\i272 -> (x254[i270][i271][i272] F.* (x243[i270][i271][i272] F.* wm[i272])))) F.* (one F./ x266[i270][i271]))))))))
+let x273 = (imap1 bs (\i274 -> (imap1 16 (\i275 -> (x269[i274][i275] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x262[i274][i275] F.+ (one F./ fromi64 100000))))))))))
+let x276 = (imap1 bs (\i277 -> (imap1 16 (\i278 -> (imap1 16 (\i279 -> (x273[i277][i278] F./ fromi64 16)))))))
+let x280 = (imap1 bs (\i281 -> (imap1 16 (\i282 -> (imap1 16 (\i283 -> ((((x243[i281][i282][i283] F.* wm[i283]) F.* (one F./ x266[i281][i282])) F.+ (x254[i281][i282][i283] F.* x276[i281][i282][i283])) F.+ (x276[i281][i282][i283] F.* x254[i281][i282][i283]))))))))
+let x284 = (imap1 bs (\i285 -> (imap1 16 (\i286 -> (imap1 16 (\i287 -> (F.neg x280[i285][i286][i287])))))))
+let x288 = (imap1 bs (\i289 -> (imap1 16 (\i290 -> (imap1 16 (\i291 -> (x233[i289][i290][i291] F.+ (x280[i289][i290][i291] F.+ (isum1 16 (\i292 -> (x284[i289][i290][i292] F./ fromi64 16)))))))))))
+let x293 = (imap1 bs (\i294 -> (imap1 16 (\i295 -> (imap1 16 (\i296 -> (isum1 16 (\i297 -> (wo[i297][i296] F.* x288[i294][i295][i297])))))))))
+let x298 = (imap1 bs (\i299 -> (imap1 4 (\i300 -> (imap1 16 (\i301 -> (imap1 4 (\i302 -> x293[i299][i301][((i300 * 4) + i302)]))))))))
+let x303 = (imap1 bs (\i304 -> (imap1 4 (\i305 -> (imap1 16 (\i306 -> (let x308 = (isoftmax1 16 (\i307 -> (((isum1 4 (\i310 -> (x119[i304][i306][((i305 * 4) + i310)] F.* x124[i304][i307][((i305 * 4) + i310)]))) F./ fromi64 2) F.+ mask[i306][i307])))
+in (imap1 16 (\i309 -> x308[i309])))))))))
+let x311 = (imap1 bs (\i312 -> (imap1 4 (\i313 -> (imap1 16 (\i314 -> (imap1 16 (\i315 -> (isum1 4 (\i316 -> (x298[i312][i313][i314][i316] F.* x129[i312][i315][((i313 * 4) + i316)])))))))))))
+let x317 = (imap1 bs (\i318 -> (imap1 4 (\i319 -> (imap1 16 (\i320 -> (imap1 16 (\i321 -> x311[i318][i319][i320][i321]))))))))
+let x322 = (imap1 bs (\i323 -> (imap1 4 (\i324 -> (imap1 16 (\i325 -> (isum1 16 (\i326 -> (x317[i323][i324][i325][i326] F.* x303[i323][i324][i325][i326])))))))))
+let x327 = (imap1 bs (\i328 -> (imap1 16 (\i329 -> (imap1 16 (\i330 -> (isum1 16 (\i331 -> (x303[i328][(i330 / 4)][i331][i329] F.* x298[i328][(i330 / 4)][i331][(i330 % 4)])))))))))
+let x332 = (imap1 bs (\i333 -> (imap1 16 (\i334 -> (imap1 16 (\i335 -> (isum1 16 (\i336 -> (x119[i333][i336][(((i335 / 4) * 4) + (i335 % 4))] F.* ((x303[i333][(i335 / 4)][i336][i334] F.* (x317[i333][(i335 / 4)][i336][i334] F.+ (F.neg x322[i333][(i335 / 4)][i336]))) F./ fromi64 2))))))))))
+let x337 = (imap1 bs (\i338 -> (imap1 16 (\i339 -> (imap1 16 (\i340 -> (isum1 16 (\i341 -> (((x303[i338][(i340 / 4)][i339][i341] F.* (x317[i338][(i340 / 4)][i339][i341] F.+ (F.neg x322[i338][(i340 / 4)][i339]))) F./ fromi64 2) F.* x124[i338][i341][(((i340 / 4) * 4) + (i340 % 4))])))))))))
+let x342 = (imap1 bs (\i343 -> (imap1 16 (\i344 -> (imap1 16 (\i345 -> (((isum1 16 (\i346 -> (wval[i346][i345] F.* x327[i343][i344][i346]))) F.+ (isum1 16 (\i347 -> (wkey[i347][i345] F.* x332[i343][i344][i347])))) F.+ (isum1 16 (\i348 -> (wqry[i348][i345] F.* x337[i343][i344][i348]))))))))))
+let x349 = (imap1 bs (\i350 -> (imap1 16 (\i351 -> (imap1 16 (\i352 -> ((isum1 16 (\i353 -> x103[i350][i351][i353])) F./ fromi64 16)))))))
+let x354 = (imap1 bs (\i355 -> (imap1 16 (\i356 -> (imap1 16 (\i357 -> (x103[i355][i356][i357] F.+ (F.neg x349[i355][i356][i357]))))))))
+let x358 = (imap1 bs (\i359 -> (imap1 16 (\i360 -> (imap1 16 (\i361 -> (x354[i359][i360][i361] F.* x354[i359][i360][i361])))))))
+let x362 = (imap1 bs (\i363 -> (imap1 16 (\i364 -> ((isum1 16 (\i365 -> x358[i363][i364][i365])) F./ fromi64 16)))))
+let x366 = (imap1 bs (\i367 -> (imap1 16 (\i368 -> (F.sqrt (x362[i367][i368] F.+ (one F./ fromi64 100000)))))))
+let x369 = (imap1 bs (\i370 -> (imap1 16 (\i371 -> (F.neg ((one F./ x366[i370][i371]) F.* ((isum1 16 (\i372 -> (x354[i370][i371][i372] F.* (x342[i370][i371][i372] F.* wa[i372])))) F.* (one F./ x366[i370][i371]))))))))
+let x373 = (imap1 bs (\i374 -> (imap1 16 (\i375 -> (x369[i374][i375] F.* (one F./ ((one F.+ one) F.* (F.sqrt (x362[i374][i375] F.+ (one F./ fromi64 100000))))))))))
+let x376 = (imap1 bs (\i377 -> (imap1 16 (\i378 -> (imap1 16 (\i379 -> (x373[i377][i378] F./ fromi64 16)))))))
+let x380 = (imap1 bs (\i381 -> (imap1 16 (\i382 -> (imap1 16 (\i383 -> ((((x342[i381][i382][i383] F.* wa[i383]) F.* (one F./ x366[i381][i382])) F.+ (x354[i381][i382][i383] F.* x376[i381][i382][i383])) F.+ (x376[i381][i382][i383] F.* x354[i381][i382][i383]))))))))
+let x384 = (imap1 bs (\i385 -> (imap1 16 (\i386 -> (imap1 16 (\i387 -> (F.neg x380[i385][i386][i387])))))))
+let x388 = (imap1 bs (\i389 -> (imap1 16 (\i390 -> (imap1 16 (\i391 -> (x288[i389][i390][i391] F.+ (x380[i389][i390][i391] F.+ (isum1 16 (\i392 -> (x384[i389][i390][i392] F./ fromi64 16)))))))))))
 
--- let dwt = (imap1 27 (\i404 -> (imap1 16 (\i407 -> (isum1 bs (\i405 -> (isum1 16 (\i406 -> (if ((i404 == ids[i405][i406][0])) then x400[i405][i406][i407] else zero)))))))))
--- let dwp = (imap2 16 16 (\i409 i410 -> (isum1 bs (\i408 -> x395[i408][i409][i410]))))
--- let dwa = (imap1 16 (\i411 -> (isum1 bs (\i412 -> (isum1 16 (\i413 -> ((x361[i412][i413][i411] F.* (one F./ x373[i412][i413])) F.* x349[i412][i413][i411])))))))
--- let dba = (imap1 16 (\i416 -> (isum1 bs (\i414 -> (isum1 16 (\i415 -> x349[i414][i415][i416]))))))
--- let dwqry = (imap1 16 (\i417 -> (imap1 16 (\i418 -> (isum1 bs (\i419 -> (isum1 16 (\i420 -> (x344[i419][i420][i417] F.* x114[i419][i420][i418])))))))))
--- let dwkey = (imap1 16 (\i421 -> (imap1 16 (\i422 -> (isum1 bs (\i423 -> (isum1 16 (\i424 -> (x339[i423][i424][i421] F.* x114[i423][i424][i422])))))))))
--- let dwval = (imap1 16 (\i425 -> (imap1 16 (\i426 -> (isum1 bs (\i427 -> (isum1 16 (\i428 -> (x334[i427][i428][i425] F.* x114[i427][i428][i426])))))))))
--- let dwo = (imap1 16 (\i429 -> (imap1 16 (\i430 -> (isum1 bs (\i431 -> (isum1 16 (\i432 -> (x295[i431][i432][i429] F.* x153[i431][i432][i430])))))))))
--- let dbqry = (imap1 16 (\i435 -> (isum1 bs (\i433 -> (isum1 16 (\i434 -> x344[i433][i434][i435]))))))
--- let dbkey = (imap1 16 (\i438 -> (isum1 bs (\i436 -> (isum1 16 (\i437 -> x339[i436][i437][i438]))))))
--- let dbval = (imap1 16 (\i441 -> (isum1 bs (\i439 -> (isum1 16 (\i440 -> x334[i439][i440][i441]))))))
--- let dbo = (imap1 16 (\i444 -> (isum1 bs (\i442 -> (isum1 16 (\i443 -> x295[i442][i443][i444]))))))
--- -- let dmask = (imap1 16 (\i445 -> (imap1 16 (\i448 -> (isum1 bs (\i446 -> (isum1 4 (\i447 -> (x310[i446][i447][i445][i448] F.* (x324[i446][i447][i445][i448] F.+ (F.neg x329[i446][i447][i445])))))))))))
--- let dwm = (imap1 16 (\i449 -> (isum1 bs (\i450 -> (isum1 16 (\i451 -> ((x261[i450][i451][i449] F.* (one F./ x273[i450][i451])) F.* x250[i450][i451][i449])))))))
--- let dbm = (imap1 16 (\i454 -> (isum1 bs (\i452 -> (isum1 16 (\i453 -> x250[i452][i453][i454]))))))
--- let dwu = (imap1 64 (\i455 -> (imap1 16 (\i456 -> (isum1 bs (\i457 -> (isum1 16 (\i458 -> (((indicatorp ((isum1 16 (\i459 -> (wu[i455][i459] F.* x162[i457][i458][i459]))) F.+ bu[i455])) F.* x245[i457][i458][i455]) F.* x162[i457][i458][i456])))))))))
--- let dwd = (imap1 16 (\i460 -> (imap1 64 (\i461 -> (isum1 bs (\i462 -> (isum1 16 (\i463 -> (x240[i462][i463][i460] F.* x174[i462][i463][i461])))))))))
--- let dbu = (imap1 64 (\i466 -> (isum1 bs (\i464 -> (isum1 16 (\i465 -> ((indicatorp ((isum1 16 (\i467 -> (wu[i466][i467] F.* x162[i464][i465][i467]))) F.+ bu[i466])) F.* x245[i464][i465][i466])))))))
--- let dbd = (imap1 16 (\i470 -> (isum1 bs (\i468 -> (isum1 16 (\i469 -> x240[i468][i469][i470]))))))
--- let dwf = (imap1 16 (\i471 -> (isum1 bs (\i472 -> (isum1 16 (\i473 -> ((x206[i472][i473][i471] F.* (one F./ x218[i472][i473])) F.* x196[i472][i473][i471])))))))
--- let dbf = (imap1 16 (\i476 -> (isum1 bs (\i474 -> (isum1 16 (\i475 -> x196[i474][i475][i476]))))))
--- let dwc = (imap1 27 (\i477 -> (imap1 16 (\i478 -> (isum1 bs (\i479 -> (isum1 16 (\i480 -> (x102[i479][i480][i477] F.* x184[i479][i480][i478])))))))))
--- let dbc = (imap1 27 (\i483 -> (isum1 bs (\i481 -> (isum1 16 (\i482 -> x102[i481][i482][i483]))))))
--- -- let dtarget = (imap3 bs 16 27 (\i484 i485 i486 -> (x82[i484][i485][i486] F.* (F.neg (F.log (let x488 = (isoftmax1 27 (\i487 -> x0[i484][i485][i487]))
--- -- in x488[i486]))))))
+let dwt = (imap1 27 (\i393 -> (imap1 16 (\i394 -> (isum1 bs (\i395 -> ((isum1 16 (\i396 -> (x99[i395][i396][i393] F.* x177[i395][i396][i394]))) F.+ (isum1 16 (\i397 -> (if ((i393 == ids[i395][i397][0])) then x388[i395][i397][i394] else zero))))))))))
+let dwp = (imap2 16 16 (\i399 i400 -> (isum1 bs (\i398 -> x388[i398][i399][i400]))))
+let dwa = (imap1 16 (\i401 -> (isum1 bs (\i402 -> (isum1 16 (\i403 -> ((x354[i402][i403][i401] F.* (one F./ x366[i402][i403])) F.* x342[i402][i403][i401])))))))
+let dba = (imap1 16 (\i406 -> (isum1 bs (\i404 -> (isum1 16 (\i405 -> x342[i404][i405][i406]))))))
+let dwqry = (imap1 16 (\i407 -> (imap1 16 (\i408 -> (isum1 bs (\i409 -> (isum1 16 (\i410 -> (x337[i409][i410][i407] F.* x107[i409][i410][i408])))))))))
+let dwkey = (imap1 16 (\i411 -> (imap1 16 (\i412 -> (isum1 bs (\i413 -> (isum1 16 (\i414 -> (x332[i413][i414][i411] F.* x107[i413][i414][i412])))))))))
+let dwval = (imap1 16 (\i415 -> (imap1 16 (\i416 -> (isum1 bs (\i417 -> (isum1 16 (\i418 -> (x327[i417][i418][i415] F.* x107[i417][i418][i416])))))))))
+let dwo = (imap1 16 (\i419 -> (imap1 16 (\i420 -> (isum1 bs (\i421 -> (isum1 16 (\i422 -> (x288[i421][i422][i419] F.* x146[i421][i422][i420])))))))))
+let dbqry = (imap1 16 (\i425 -> (isum1 bs (\i423 -> (isum1 16 (\i424 -> x337[i423][i424][i425]))))))
+let dbkey = (imap1 16 (\i428 -> (isum1 bs (\i426 -> (isum1 16 (\i427 -> x332[i426][i427][i428]))))))
+let dbval = (imap1 16 (\i431 -> (isum1 bs (\i429 -> (isum1 16 (\i430 -> x327[i429][i430][i431]))))))
+let dbo = (imap1 16 (\i434 -> (isum1 bs (\i432 -> (isum1 16 (\i433 -> x288[i432][i433][i434]))))))
+let dmask = (imap1 16 (\i435 -> (imap1 16 (\i438 -> (isum1 bs (\i436 -> (isum1 4 (\i437 -> (x303[i436][i437][i435][i438] F.* (x317[i436][i437][i435][i438] F.+ (F.neg x322[i436][i437][i435])))))))))))
+let dwm = (imap1 16 (\i439 -> (isum1 bs (\i440 -> (isum1 16 (\i441 -> ((x254[i440][i441][i439] F.* (one F./ x266[i440][i441])) F.* x243[i440][i441][i439])))))))
+let dbm = (imap1 16 (\i444 -> (isum1 bs (\i442 -> (isum1 16 (\i443 -> x243[i442][i443][i444]))))))
+let dwu = (imap1 64 (\i445 -> (imap1 16 (\i446 -> (isum1 bs (\i447 -> (isum1 16 (\i448 -> (((indicatorp ((isum1 16 (\i449 -> (wu[i445][i449] F.* x155[i447][i448][i449]))) F.+ bu[i445])) F.* x238[i447][i448][i445]) F.* x155[i447][i448][i446])))))))))
+let dwd = (imap1 16 (\i450 -> (imap1 64 (\i451 -> (isum1 bs (\i452 -> (isum1 16 (\i453 -> (x233[i452][i453][i450] F.* x167[i452][i453][i451])))))))))
+let dbu = (imap1 64 (\i456 -> (isum1 bs (\i454 -> (isum1 16 (\i455 -> ((indicatorp ((isum1 16 (\i457 -> (wu[i456][i457] F.* x155[i454][i455][i457]))) F.+ bu[i456])) F.* x238[i454][i455][i456])))))))
+let dbd = (imap1 16 (\i460 -> (isum1 bs (\i458 -> (isum1 16 (\i459 -> x233[i458][i459][i460]))))))
+let dwf = (imap1 16 (\i461 -> (isum1 bs (\i462 -> (isum1 16 (\i463 -> ((x199[i462][i463][i461] F.* (one F./ x211[i462][i463])) F.* x189[i462][i463][i461])))))))
+let dbf = (imap1 16 (\i466 -> (isum1 bs (\i464 -> (isum1 16 (\i465 -> x189[i464][i465][i466]))))))
+let dbc = (imap1 27 (\i469 -> (isum1 bs (\i467 -> (isum1 16 (\i468 -> x99[i467][i468][i469]))))))
+let dtarget = (imap3 bs 16 27 (\i470 i471 i472 -> (x79[i470][i471][i472] F.* (F.neg (F.log (let x474 = (isoftmax1 27 (\i473 -> x0[i470][i471][i473]))
+in x474[i472]))))))
 
--- in (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dwc, dbc)
+in (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc)
 }
 
 module nn64 = nn f64
@@ -513,197 +511,185 @@ entry loss [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
     (target :> [bs][16][27]f64)
               :> f64)
 
--- def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) :
---         (
---         [vo][ed]f64,
---         [sl][ed]f64,
---         [ed]f64, [ed]f64,
---         [ed][ed]f64, [ed]f64,
---         [ed][ed]f64, [ed]f64,
---         [ed][ed]f64, [ed]f64,
---         [ed][ed]f64, [ed]f64,
---         [ed]f64, [ed]f64,
---         [fd][ed]f64, [fd]f64,
---         [ed][fd]f64, [ed]f64,
---         [ed]f64, [ed]f64,
---         [vo][ed]f64, [vo]f64
---         ) =
---    let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, wc, bc} = p
---    let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
---    -- cal targets
---    let target = cal_target_mask (cal_target ids)
---    -- cal voc embedding
---   --  let ws = (imap3 bs sl ed (\i j k -> wt[tokens[i][j]][k]))
---    -- cal gradient
---    let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dwc, dbc) =
---     (nn64.grad
---     (wt:> [27][16]f64)
---     (wp:> [16][16]f64)
---     (wa:> [16]f64) (ba:> [16]f64)
---     (wqry:> [16][16]f64) (bqry:> [16]f64)
---     (wkey:> [16][16]f64) (bkey:> [16]f64)
---     (wval:> [16][16]f64) (bval:> [16]f64)
---     (wo:> [16][16]f64) (bo:> [16]f64)
---     (mask :> [16][16]f64)
---     (wm:> [16]f64) (bm:> [16]f64)
---     (wu:> [64][16]f64) (bu:> [64]f64)
---     (wd:> [16][64]f64) (bd:> [16]f64)
---     (wf:> [16]f64) (bf:> [16]f64)
---     (wc:> [27][16]f64) (bc:> [27]f64)
---     (ids' :> [bs][16][1]i64)
---     (target :> [bs][16][27]f64)
---                 :>
---     (
---     [vo][ed]f64,
---     [sl][ed]f64,
---     [ed]f64, [ed]f64,
---     [ed][ed]f64, [ed]f64,
---     [ed][ed]f64, [ed]f64,
---     [ed][ed]f64, [ed]f64,
---     [ed][ed]f64, [ed]f64,
---     [ed]f64, [ed]f64,
---     [fd][ed]f64, [fd]f64,
---     [ed][fd]f64, [ed]f64,
---     [ed]f64, [ed]f64,
---     [vo][ed]f64, [vo]f64,
---     ))
---   --  let dwt = (imap2 vo ed (\m n -> nn64.isum2 bs sl (\i k -> if (tokens[i][k] == m) then dws[i][k][n] else 0)))
---    in  (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo,  dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dwc, dbc)
+def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
+   let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
+   let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
+   -- cal targets
+   let target = cal_target_mask (cal_target ids)
+   -- cal voc embedding
+  --  let ws = (imap3 bs sl ed (\i j k -> wt[tokens[i][j]][k]))
+   -- cal gradient
+   let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc) =
+    (nn64.grad
+    (wt:> [27][16]f64)
+    (wp:> [16][16]f64)
+    (wa:> [16]f64) (ba:> [16]f64)
+    (wqry:> [16][16]f64) (bqry:> [16]f64)
+    (wkey:> [16][16]f64) (bkey:> [16]f64)
+    (wval:> [16][16]f64) (bval:> [16]f64)
+    (wo:> [16][16]f64) (bo:> [16]f64)
+    (mask :> [16][16]f64)
+    (wm:> [16]f64) (bm:> [16]f64)
+    (wu:> [64][16]f64) (bu:> [64]f64)
+    (wd:> [16][64]f64) (bd:> [16]f64)
+    (wf:> [16]f64) (bf:> [16]f64)
+    (bc:> [27]f64)
+    -- (wc:> [27][16]f64) (bc:> [27]f64)
+    (ids' :> [bs][16][1]i64)
+    (target :> [bs][16][27]f64)
+                :>
+    (
+    [vo][ed]f64,
+    [sl][ed]f64,
+    [ed]f64, [ed]f64,
+    [ed][ed]f64, [ed]f64,
+    [ed][ed]f64, [ed]f64,
+    [ed][ed]f64, [ed]f64,
+    [ed][ed]f64, [ed]f64,
+    [ed]f64, [ed]f64,
+    [fd][ed]f64, [fd]f64,
+    [ed][fd]f64, [ed]f64,
+    [ed]f64, [ed]f64,
+    [vo]f64
+    -- [vo][ed]f64, [vo]f64,
+    ))
+  --  let dwt = (imap2 vo ed (\m n -> nn64.isum2 bs sl (\i k -> if (tokens[i][k] == m) then dws[i][k][n] else 0)))
+   in  (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo,  dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc)
 
--- def adam_opt1 [n]  (w : [n]f64) (mw : [n]f64) (vw : [n]f64)
---   (dw : [n]f64) (step : i64) (lt_r : f64):
---   ([n]f64, [n]f64, [n]f64) =
---   let new_mw = imap1 n (\i -> 0.85 * mw[i] + ((1 - 0.85) * dw[i]))
---   let new_vw = imap1 n (\i ->
---     0.99 * vw[i] + ((1 - 0.99) * dw[i] * dw[i]))
---   let m_hat = imap1 n (\i ->
---     new_mw[i] / (1 - 0.85 ** ((nn64.fromi64 step) + 1)))
---   let v_hat = imap1 n (\i ->
---     new_vw[i] / (1 - (0.99 ** ((nn64.fromi64 step) + 1))))
---   let new_w = imap1 n (\i ->
---     w[i] - (lt_r * m_hat[i] / ((v_hat[i] ** 0.5) + 0.00000001)))
---   in (new_w, new_mw, new_vw)
+def adam_opt1 [n]  (w : [n]f64) (mw : [n]f64) (vw : [n]f64)
+  (dw : [n]f64) (step : i64) (lt_r : f64):
+  ([n]f64, [n]f64, [n]f64) =
+  let new_mw = imap1 n (\i -> 0.85 * mw[i] + ((1 - 0.85) * dw[i]))
+  let new_vw = imap1 n (\i ->
+    0.99 * vw[i] + ((1 - 0.99) * dw[i] * dw[i]))
+  let m_hat = imap1 n (\i ->
+    new_mw[i] / (1 - 0.85 ** ((nn64.fromi64 step) + 1)))
+  let v_hat = imap1 n (\i ->
+    new_vw[i] / (1 - (0.99 ** ((nn64.fromi64 step) + 1))))
+  let new_w = imap1 n (\i ->
+    w[i] - (lt_r * m_hat[i] / ((v_hat[i] ** 0.5) + 0.00000001)))
+  in (new_w, new_mw, new_vw)
 
--- def adam_opt2 [n] [m] (w : [n][m]f64) (mw : [n][m]f64) (vw : [n][m]f64)
---   (dw : [n][m]f64) (step : i64) (lt_r : f64):
---   ([n][m]f64, [n][m]f64, [n][m]f64) =
---   let new_mw = imap2 n m (\i j ->
---     0.85 * mw[i][j] + ((1 - 0.85) * dw[i][j]))
---   let new_vw = imap2 n m (\i j ->
---     0.99 * vw[i][j] + ((1 - 0.99) * dw[i][j] * dw[i][j]))
---   let m_hat = imap2 n m (\i j ->
---     new_mw[i][j] / (1 - 0.85 ** ((nn64.fromi64 step) + 1)))
---   let v_hat = imap2 n m (\i j ->
---     new_vw[i][j] / (1 - (0.99 ** ((nn64.fromi64 step) + 1))))
---   let new_w = imap2 n m (\i j ->
---     w[i][j] - (lt_r * m_hat[i][j] / ((v_hat[i][j] ** 0.5) + 0.00000001)))
---   in (new_w, new_mw, new_vw)
+def adam_opt2 [n] [m] (w : [n][m]f64) (mw : [n][m]f64) (vw : [n][m]f64)
+  (dw : [n][m]f64) (step : i64) (lt_r : f64):
+  ([n][m]f64, [n][m]f64, [n][m]f64) =
+  let new_mw = imap2 n m (\i j ->
+    0.85 * mw[i][j] + ((1 - 0.85) * dw[i][j]))
+  let new_vw = imap2 n m (\i j ->
+    0.99 * vw[i][j] + ((1 - 0.99) * dw[i][j] * dw[i][j]))
+  let m_hat = imap2 n m (\i j ->
+    new_mw[i][j] / (1 - 0.85 ** ((nn64.fromi64 step) + 1)))
+  let v_hat = imap2 n m (\i j ->
+    new_vw[i][j] / (1 - (0.99 ** ((nn64.fromi64 step) + 1))))
+  let new_w = imap2 n m (\i j ->
+    w[i][j] - (lt_r * m_hat[i][j] / ((v_hat[i][j] ** 0.5) + 0.00000001)))
+  in (new_w, new_mw, new_vw)
 
--- def adam_opt (p : params) (mp : params) (vp : params)
---   (dp : params) (step : i64) steps :
---   (params,  params,  params) =
---   let lt_r = 0.01 * (1 - (nn64.fromi64 step) / (nn64.fromi64 steps))
---   let (wt, mwt, vwt) =
---     adam_opt2 p.wt mp.wt vp.wt dp.wt step lt_r
---   let (wp, mwp, vwp) =
---     adam_opt2 p.wp mp.wp vp.wp dp.wp step lt_r
+def adam_opt (p : params) (mp : params) (vp : params)
+  (dp : params) (step : i64) steps :
+  (params,  params,  params) =
+  let lt_r = 0.01 * (1 - (nn64.fromi64 step) / (nn64.fromi64 steps))
+  let (wt, mwt, vwt) =
+    adam_opt2 p.wt mp.wt vp.wt dp.wt step lt_r
+  let (wp, mwp, vwp) =
+    adam_opt2 p.wp mp.wp vp.wp dp.wp step lt_r
 
---   let (wa, mwa, vwa) =
---     adam_opt1 p.wa mp.wa vp.wa dp.wa step lt_r
---   let (ba, mba, vba) =
---     adam_opt1 p.ba mp.ba vp.ba dp.ba step lt_r
+  let (wa, mwa, vwa) =
+    adam_opt1 p.wa mp.wa vp.wa dp.wa step lt_r
+  let (ba, mba, vba) =
+    adam_opt1 p.ba mp.ba vp.ba dp.ba step lt_r
 
---   let (wqry, mwqry, vwqry) =
---     adam_opt2 p.wqry mp.wqry vp.wqry dp.wqry step lt_r
---   let (bqry, mbqry, vbqry) =
---     adam_opt1 p.bqry mp.bqry vp.bqry dp.bqry step lt_r
---   let (wkey, mwkey, vwkey) =
---     adam_opt2 p.wkey mp.wkey vp.wkey dp.wkey step lt_r
---   let (bkey, mbkey, vbkey) =
---     adam_opt1 p.bkey mp.bkey vp.bkey dp.bkey step lt_r
---   let (wval, mwval, vwval) =
---     adam_opt2 p.wval mp.wval vp.wval dp.wval step lt_r
---   let (bval, mbval, vbval) =
---     adam_opt1 p.bval mp.bval vp.bval dp.bval step lt_r
---   let (wo, mwo, vwo) =
---     adam_opt2 p.wo mp.wo vp.wo dp.wo step lt_r
---   let (bo, mbo, vbo) =
---     adam_opt1 p.bo mp.bo vp.bo dp.bo step lt_r
+  let (wqry, mwqry, vwqry) =
+    adam_opt2 p.wqry mp.wqry vp.wqry dp.wqry step lt_r
+  let (bqry, mbqry, vbqry) =
+    adam_opt1 p.bqry mp.bqry vp.bqry dp.bqry step lt_r
+  let (wkey, mwkey, vwkey) =
+    adam_opt2 p.wkey mp.wkey vp.wkey dp.wkey step lt_r
+  let (bkey, mbkey, vbkey) =
+    adam_opt1 p.bkey mp.bkey vp.bkey dp.bkey step lt_r
+  let (wval, mwval, vwval) =
+    adam_opt2 p.wval mp.wval vp.wval dp.wval step lt_r
+  let (bval, mbval, vbval) =
+    adam_opt1 p.bval mp.bval vp.bval dp.bval step lt_r
+  let (wo, mwo, vwo) =
+    adam_opt2 p.wo mp.wo vp.wo dp.wo step lt_r
+  let (bo, mbo, vbo) =
+    adam_opt1 p.bo mp.bo vp.bo dp.bo step lt_r
 
---   let (wm, mwm, vwm) =
---     adam_opt1 p.wm mp.wm vp.wm dp.wm step lt_r
---   let (bm, mbm, vbm) =
---     adam_opt1 p.bm mp.bm vp.bm dp.bm step lt_r
+  let (wm, mwm, vwm) =
+    adam_opt1 p.wm mp.wm vp.wm dp.wm step lt_r
+  let (bm, mbm, vbm) =
+    adam_opt1 p.bm mp.bm vp.bm dp.bm step lt_r
 
---   let (wu, mwu, vwu) =
---     adam_opt2 p.wu mp.wu vp.wu dp.wu step lt_r
---   let (bu, mbu, vbu) =
---     adam_opt1 p.bu mp.bu vp.bu dp.bu step lt_r
---   let (wd, mwd, vwd) =
---     adam_opt2 p.wd mp.wd vp.wd dp.wd step lt_r
---   let (bd, mbd, vbd) =
---     adam_opt1 p.bd mp.bd vp.bd dp.bd step lt_r
---   let (wc, mwc, vwc) =
---     adam_opt2 p.wc mp.wc vp.wc dp.wc step lt_r
+  let (wu, mwu, vwu) =
+    adam_opt2 p.wu mp.wu vp.wu dp.wu step lt_r
+  let (bu, mbu, vbu) =
+    adam_opt1 p.bu mp.bu vp.bu dp.bu step lt_r
+  let (wd, mwd, vwd) =
+    adam_opt2 p.wd mp.wd vp.wd dp.wd step lt_r
+  let (bd, mbd, vbd) =
+    adam_opt1 p.bd mp.bd vp.bd dp.bd step lt_r
+  -- let (wc, mwc, vwc) =
+  --   adam_opt2 p.wc mp.wc vp.wc dp.wc step lt_r
 
---   let (wf, mwf, vwf) =
---     adam_opt1 p.wf mp.wf vp.wf dp.wf step lt_r
---   let (bf, mbf, vbf) =
---     adam_opt1 p.bf mp.bf vp.bf dp.bf step lt_r
+  let (wf, mwf, vwf) =
+    adam_opt1 p.wf mp.wf vp.wf dp.wf step lt_r
+  let (bf, mbf, vbf) =
+    adam_opt1 p.bf mp.bf vp.bf dp.bf step lt_r
 
---   let (bc, mbc, vbc) =
---     adam_opt1 p.bc mp.bc vp.bc dp.bc step lt_r
+  let (bc, mbc, vbc) =
+    adam_opt1 p.bc mp.bc vp.bc dp.bc step lt_r
 
---   let p'  = to_params wt wp wa ba wqry bqry wkey bkey wval bval wo bo wm bm wu bu wd bd wf bf wc bc
---   let mp' = to_params mwt mwp mwa mba mwqry mbqry mwkey mbkey mwval mbval mwo mbo mwm mbm mwu mbu mwd mbd mwf mbf mwc mbc
---   let vp' = to_params vwt vwp vwa vba vwqry vbqry vwkey vbkey vwval vbval vwo vbo vwm vbm vwu vbu vwd vbd vwf vbf vwc vbc
---   in (p', mp', vp')
+  let p'  = to_params wt wp wa ba wqry bqry wkey bkey wval bval wo bo wm bm wu bu wd bd wf bf bc
+  let mp' = to_params mwt mwp mwa mba mwqry mbqry mwkey mbkey mwval mbval mwo mbo mwm mbm mwu mbu mwd mbd mwf mbf mbc
+  let vp' = to_params vwt vwp vwa vba vwqry vbqry vwkey vbkey vwval vbval vwo vbo vwm vbm vwu vbu vwd vbd vwf vbf vbc
+  in (p', mp', vp')
 
--- def cal_step [bs] (p : params) (mp : params) (vp : params)
---   (batch : [bs][sl]i64) (mask : [sl][sl]f64)
---   (step : i64) steps :
---   (params,  params,  params) =
---   -- cal gradient
---   let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dwc, dbc) =
---     grad p batch mask
---   let dp = to_params dwt dwp dwa dba dwqry dbqry dwkey dbkey dwval dbval dwo dbo dwm dbm dwu dbu dwd dbd dwf dbf dwc dbc
---   -- cal new model weights
---   let (p', mp', vp') =
---     adam_opt p mp vp dp step steps
---   in (p', mp', vp')
+def cal_step [bs] (p : params) (mp : params) (vp : params)
+  (batch : [bs][sl]i64) (mask : [sl][sl]f64)
+  (step : i64) steps :
+  (params,  params,  params) =
+  -- cal gradient
+  let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc) =
+    grad p batch mask
+  let dp = to_params dwt dwp dwa dba dwqry dbqry dwkey dbkey dwval dbval dwo dbo dwm dbm dwu dbu dwd dbd dwf dbf dbc
+  -- cal new model weights
+  let (p', mp', vp') =
+    adam_opt p mp vp dp step steps
+  in (p', mp', vp')
 
--- entry train [bs] [steps] (p : params) (mp : params) (vp : params)
---   (mask : [sl][sl]f64)
---   (batches  : [steps][bs][sl]i64) =
---   let (new_p, new_mp, new_vp) =
---     loop (p', mp', vp') = (p, mp, vp)
---     for step < steps do
---       let batch = batches[step]
---       let (p', mp', vp') = (cal_step p' mp' vp' batch mask step steps)
---       in (p', mp', vp')
---   in ((from_params new_p), (from_params new_mp), (from_params new_vp))
+entry train [bs] [steps] (p : params) (mp : params) (vp : params)
+  (mask : [sl][sl]f64)
+  (batches  : [steps][bs][sl]i64) =
+  let (new_p, new_mp, new_vp) =
+    loop (p', mp', vp') = (p, mp, vp)
+    for step < steps do
+      let batch = batches[step]
+      let (p', mp', vp') = (cal_step p' mp' vp' batch mask step steps)
+      in (p', mp', vp')
+  in ((from_params new_p), (from_params new_mp), (from_params new_vp))
 
--- entry zero_params : params =
---   let wt = imap2 vo ed (\_ _ -> 0)
---   let wp = imap2 sl ed (\_ _ -> 0)
---   let wa = imap1 ed (\_ -> 0)
---   let ba = imap1 ed (\_ -> 0)
---   let wqry = imap2 ed ed (\_ _ -> 0)
---   let bqry = imap1 ed (\_ -> 0)
---   let wkey = imap2 ed ed (\_ _ -> 0)
---   let bkey = imap1 ed (\_ -> 0)
---   let wval = imap2 ed ed (\_ _ -> 0)
---   let bval = imap1 ed (\_ -> 0)
---   let wo = imap2 ed ed (\_ _ -> 0)
---   let bo = imap1 ed (\_ -> 0)
---   let wm = imap1 ed (\_ -> 0)
---   let bm = imap1 ed (\_ -> 0)
---   let wu = imap2 fd ed (\_ _ -> 0)
---   let bu = imap1 fd (\_ -> 0)
---   let wd = imap2 ed fd (\_ _ -> 0)
---   let bd = imap1 ed (\_ -> 0)
---   let wf = imap1 ed (\_ -> 0)
---   let bf = imap1 ed (\_ -> 0)
---   let wc = imap2 vo ed (\_ _ -> 0)
---   let bc = imap1 vo (\_ -> 0)
---   in {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, wc, bc}
+entry zero_params : params =
+  let wt = imap2 vo ed (\_ _ -> 0)
+  let wp = imap2 sl ed (\_ _ -> 0)
+  let wa = imap1 ed (\_ -> 0)
+  let ba = imap1 ed (\_ -> 0)
+  let wqry = imap2 ed ed (\_ _ -> 0)
+  let bqry = imap1 ed (\_ -> 0)
+  let wkey = imap2 ed ed (\_ _ -> 0)
+  let bkey = imap1 ed (\_ -> 0)
+  let wval = imap2 ed ed (\_ _ -> 0)
+  let bval = imap1 ed (\_ -> 0)
+  let wo = imap2 ed ed (\_ _ -> 0)
+  let bo = imap1 ed (\_ -> 0)
+  let wm = imap1 ed (\_ -> 0)
+  let bm = imap1 ed (\_ -> 0)
+  let wu = imap2 fd ed (\_ _ -> 0)
+  let bu = imap1 fd (\_ -> 0)
+  let wd = imap2 ed fd (\_ _ -> 0)
+  let bd = imap1 ed (\_ -> 0)
+  let wf = imap1 ed (\_ -> 0)
+  let bf = imap1 ed (\_ -> 0)
+  -- let wc = imap2 vo ed (\_ _ -> 0)
+  let bc = imap1 vo (\_ -> 0)
+  in {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc}
