@@ -63,8 +63,8 @@ module Opt (r : Real) (rp : RealProp r) where
     ... | ⊟ₒ    | a , ap = ⊟ a
       , λ ρ j → cong -_ (ap ρ j)
     -- default
-    ... | reluₒ | a , ap = relu a
-      , λ ρ j → cong (_∨_ 0ᵣ) (ap ρ j)
+    ... | erfₒ | a , ap = La.erf a
+      , λ ρ j → cong erf_ (ap ρ j)
     -- default
     ... | √ₒ    | a , ap = (La.√ a)
       , λ ρ j → cong √_ (ap ρ j)
@@ -72,11 +72,11 @@ module Opt (r : Real) (rp : RealProp r) where
     ... | 𝟙/ₒ   | a , ap = 𝟙/ a
       , λ ρ j → cong 1/_ (ap ρ j)
     -- default
-    ... | 𝕚+ₒ   | a , ap = 𝕚+ a
-      , λ ρ j → cong I+ (ap ρ j)
+    ... | 𝕖^ₒ   | a , ap = 𝕖^ a
+      , λ ρ j → cong e^_ (ap ρ j)
     -- default
-    ... | lnₒ   | a , ap = ln a
-      , λ ρ j → cong log (ap ρ j)
+    ... | lnₒ   | a , ap = La.ln a
+      , λ ρ j → cong ln_ (ap ρ j)
     ... | scₒ n | imap′ {s = s} {p = p} a , ap = imap′ {s = s} {p = p} (scaledown n a)
       , λ ρ i → cong (_÷ fromℕ n) (ap ρ i)
     ... | scₒ n | zero-but {s = s} {p = p} i j a , ap = go where

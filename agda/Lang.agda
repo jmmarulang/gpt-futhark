@@ -93,18 +93,18 @@ module _ where
   -- infixl 15 _⊔_
 
   data Kop : Set where
-    𝟘ₒ 𝟙ₒ : Kop
+    𝟘ₒ 𝟙ₒ πₒ : Kop
 
   -- Jairo made
   data Uop : Set where
     -- logistic
     ⊟ₒ
     -- Jairo made
-      reluₒ
       √ₒ
       𝟙/ₒ
-      𝕚+ₒ
       lnₒ
+      𝕖^ₒ
+      erfₒ
       softmaxₒ : Uop
     scₒ  : ℕ → Uop
   data Bop : Set where
@@ -137,15 +137,16 @@ module _ where
 
   pattern 𝟙 {s = s} = kop {s = s} 𝟙ₒ
   pattern 𝟘 {s = s} = kop {s = s} 𝟘ₒ
+  pattern π {s = s} = kop {s = s} πₒ
 
   pattern ⊟_    a = uop ⊟ₒ a
   pattern √     a = uop √ₒ a
   pattern 𝟙/    a = uop 𝟙/ₒ a
-  pattern relu  a = uop reluₒ a
+  pattern erf   a = uop erfₒ a
+  pattern 𝕖^     a = uop 𝕖^ₒ a
   pattern ln    a = uop lnₒ a
-  pattern 𝕚+    a = uop 𝕚+ₒ a
   pattern softmax {s} a = uop {s = s} softmaxₒ a
-  pattern scaledown n a = uop (scₒ n) a
+  pattern _/ₙ_ a n = uop (scₒ n) a
 
   pattern _⊞_ a b = bop ⊞ₒ a b
   pattern _⊠_ a b = bop ⊠ₒ a b
@@ -181,14 +182,8 @@ module _ where
   _//_ : ( a b : E Γ (ar s)) → E Γ (ar s)
   _//_ a b = a ⊠ (𝟙/ b)
 
-  𝕚0- : (E Γ (ar s)) → E Γ (ar s)
-  𝕚0- a = 𝟙 ⊟ 𝕚+ a
-
-  𝕚0+ : (E Γ (ar s)) → E Γ (ar s)
-  𝕚0+ a = 𝕚0- (⊟ a)
-
-  𝕚≤ : (E Γ (ar s)) → (E Γ (ar s)) → E Γ (ar s)
-  𝕚≤ a b = 𝕚0+ (a ⊟ b)
+  scaledown : ℕ → ( a : E Γ (ar s)) → E Γ (ar s)
+  scaledown n e = e /ₙ n
 
   𝟚 : E Γ (ar s)
   𝟚 = 𝟙 ⊞ 𝟙
@@ -612,6 +607,9 @@ module Primitives where
         map {sl} softmax (scaledown sc (matmult {sl} hq hk) ⊞ ⟨ mask ⟩) In
       matmul {sl} scores ⟨ hv ⟩
 
+    gelu : E Γ (ar s) → E Γ (ar s)
+    gelu e = (e /ₙ 2) ⊠ (𝟙 ⊞ erf (e // √ 𝟚))
+
     record GPTW (Γ : Ctx) (sl ed ah hd fd vo : S) : Set₁ where
       constructor gptw
       field
@@ -697,7 +695,7 @@ module Primitives where
       Let attn := (map {sl} $ cat (θ .att-eq)) ((trₗ {ah} {sl}) sattn) In
       Let x₂ := x₀ ⊞ ((map {sl} (linear ⟨ θ .wo ⟩ ⟨ θ .bo ⟩)) attn) In
       Let x₃ := (m-rmsnorm {s = sl} ⟨ θ .wm ⟩ ⟨ θ .bm ⟩) x₂ In
-      Let rl := relu ((map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃) In
+      Let rl := gelu ((map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃) In
       Let x₄ := x₂ ⊞ ((map {sl} (linear ⟨ θ .wd ⟩ ⟨ θ .bd ⟩)) rl) In
       Let x₅ := (m-rmsnorm {s = sl} ⟨ θ .wf ⟩ ⟨ θ .bf ⟩) x₄ In
       (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₅

@@ -118,45 +118,45 @@ one-hot : E Δ (ix s) → E Δ (ar p) → E (Δ ▹ ix s) (ar p)
 one-hot i s = zero-but (var v₀) (i ↑) (s ↑)
 
 -- grad e w s δ adds the vjp of e at seed s to δ.
-vjp : (e : E Γ $ ar p) → Γ ⊆ Δ → (s : E Δ $ ar p) → EE Γ Δ → EE Γ Δ
+vjp′ : (e : E Γ $ ar p) → Γ ⊆ Δ → (s : E Δ $ ar p) → EE Γ Δ → EE Γ Δ
 
 vjp-sum : (e : E (Γ ▹ ix s) (ar p)) → Γ ⊆ Δ → (seed : E (Δ ▹ ix s) (ar p)) → EE Γ Δ → EE Γ Δ
-vjp-sum e w s δ = ee-plus δ $ ee-tail $ ee-map-sum (vjp e (keep w) s zero-ee)
+vjp-sum e w s δ = ee-plus δ $ ee-tail $ ee-map-sum (vjp′ e (keep w) s zero-ee)
 
 -- Continuation for let: the last adjoint (of the bound variable) is
 -- shared and becomes the seed of the bound expression.
 vjp-let : (e : E Γ (ar s)) → Γ ⊆ Δ → (Δ ▹ ar s) ⊆ Ψ → Env (Γ ▹ ar s) Ψ → EE Γ Ψ
-vjp-let e w w′ (ρ ▹ x) = let′ x (vjp e w″ (var v₀) (env (env-↑ ρ)))
+vjp-let e w w′ (ρ ▹ x) = let′ x (vjp′ e w″ (var v₀) (env (env-↑ ρ)))
   where w″ = skip (w′ ∙ʷ (skip ⊆-eq ∙ʷ w))
 
-vjp (var v) w s          = ee-update+ v s
-vjp (kop _) w s          = id
-vjp (⊟ e) w s            = vjp e w (⊟ s)
-vjp (relu e) w s         = vjp e w (𝕚+ (wk w e) ⊠ s)
-vjp (√ e) w s            = vjp e w (s // (𝟚 ⊠ √ (wk w e)))
-vjp (𝟙/ e) w s           = vjp e w (⊟ (𝟙/ (wk w e) ⊠ (s // wk w e)))
-vjp (𝕚+ e) w s           = vjp e w 𝟘
-vjp (ln e) w s           = vjp e w (s // wk w e)
-vjp (scaledown x e) w s  = vjp e w (scaledown x s)
-vjp (e ⊞ e₁) w s         = vjp e w s ∘ vjp e₁ w s
-vjp (e ⊠ e₁) w s         = vjp e w (s ⊠ wk w e₁) ∘ vjp e₁ w (wk w e ⊠ s)
-vjp (imaps e) w s        = vjp-sum e w (sels (s ↑) (var v₀))
-vjp (imap′ e) w s        = vjp-sum e w (sel (s ↑) (var v₀))
-vjp (imapb m e) w s      = vjp-sum e w (Lang.selb m (s ↑) (var v₀))
-vjp (sum′ e) w s         = vjp-sum e w (s ↑)
-vjp (sels e i) w s       = vjp e w (imaps (one-hot (wk w i) s))
-vjp (sel′ e i) w s       = vjp e w (imap (one-hot (wk w i) s))
-vjp (selb m e i) w s     = vjp e w (Lang.imapb m (one-hot (wk w i) s))
-vjp (zero-but i j e) w s = vjp e w (zero-but (wk w i) (wk w j) s)
-vjp (let′ e e₁) w s δ    = let′ (wk w e) (ee-bind δ₁ (vjp-let e w))
-  where δ₁ = vjp e₁ (keep w) (s ↑) (ee-push-zero (ee-↑ δ))
-vjp (softmax e) w s δ    =
-  let′ (softmax (wk w e))                                      -- v₂
-  (let′ (s ↑)                                                  -- v₁
-  (let′ (Lang.sum (sels (var v₁ ⊠ var v₂) (var v₀)))           -- v₀
-  (vjp e (w₃ ∙ʷ w) (var v₂ ⊠ (var v₁ ⊟ imaps (var v₁))) (ee-wk w₃ δ))))
+vjp′ (var v) w s          = ee-update+ v s
+vjp′ (kop _) w s          = id
+vjp′ (⊟ e) w s            = vjp′ e w (⊟ s)
+vjp′ (√ e) w s            = vjp′ e w (s // (𝟚 ⊠ √ (wk w e)))
+vjp′ (𝟙/ e) w s           = vjp′ e w (⊟ (𝟙/ (wk w e) ⊠ (s // wk w e)))
+vjp′ (ln e) w s           = vjp′ e w (s // wk w e)
+vjp′ (e /ₙ x) w s         = vjp′ e w (scaledown x s)
+vjp′ (𝕖^ e) w s           = vjp′ e w (𝕖^ (wk w e) ⊠ s)
+vjp′ (erf e) w s          = vjp′ e w ((𝟚 // √ π) ⊠ (𝕖^ (⊟ (wk w e ⊠ wk w e)) ⊠ s))
+vjp′ (e ⊞ e₁) w s         = vjp′ e w s ∘ vjp′ e₁ w s
+vjp′ (e ⊠ e₁) w s         = vjp′ e w (s ⊠ wk w e₁) ∘ vjp′ e₁ w (wk w e ⊠ s)
+vjp′ (imaps e) w s        = vjp-sum e w (sels (s ↑) (var v₀))
+vjp′ (imap′ e) w s        = vjp-sum e w (sel (s ↑) (var v₀))
+vjp′ (imapb m e) w s      = vjp-sum e w (selb m (s ↑) (var v₀))
+vjp′ (sum′ e) w s         = vjp-sum e w (s ↑)
+vjp′ (sels e i) w s       = vjp′ e w (imaps (one-hot (wk w i) s))
+vjp′ (sel′ e i) w s       = vjp′ e w (imap (one-hot (wk w i) s))
+vjp′ (selb m e i) w s     = vjp′ e w (imapb m (one-hot (wk w i) s))
+vjp′ (zero-but i j e) w s = vjp′ e w (zero-but (wk w i) (wk w j) s)
+vjp′ (let′ e e₁) w s δ    = let′ (wk w e) (ee-bind δ₁ (vjp-let e w))
+  where δ₁ = vjp′ e₁ (keep w) (s ↑) (ee-push-zero (ee-↑ δ))
+vjp′ (softmax e) w s δ    =
+  let′ (softmax (wk w e))                       -- v₂
+  (let′ (s ↑)                                   -- v₁
+  (let′ (sum (sels (var v₁ ⊠ var v₂) (var v₀))) -- v₀
+  (vjp′ e (w₃ ∙ʷ w) (var v₂ ⊠ (var v₁ ⊟ imaps (var v₁))) (ee-wk w₃ δ))))
   where w₃ = skip (skip (skip ⊆-eq))
 
 -- The top-level entry point.
-vjp′ : (e s : E Γ $ ar s) → EE Γ Γ → EE Γ Γ
-vjp′ e = vjp e ⊆-eq
+vjp : (e s : E Γ $ ar s) → EE Γ Γ → EE Γ Γ
+vjp e = vjp′ e ⊆-eq

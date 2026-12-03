@@ -188,7 +188,7 @@ module Extract where
   -- and generates the Futhark code for the variable names
   -- passed through NamedEnv
   pp : E Γ (ar s) → NamedEnv Γ → String
-  pp e ρ = ee-fut ({- env-norm-lets $ -} vjp′ e 𝟙 zero-ee) ρ
+  pp e ρ = ee-fut ({- env-norm-lets $ -} vjp e 𝟙 zero-ee) ρ
 
   -- nodedup-pp : E Γ (ar s) → NamedEnv Γ → String
   -- nodedup-pp e ρ = nodedup-ee-fut ({- env-norm-lets $ -} grad e one zero-ee) ρ
@@ -298,7 +298,7 @@ module Extract where
       ▹ "target"
       ))) 0)
 
-  grad-gpt-loss-e = ee-OPT $ ee-dedup $ ee-OPT (vjp′ gpt-loss-e 𝟙 zero-ee)
+  grad-gpt-loss-e = ee-OPT $ ee-dedup $ ee-OPT (vjp gpt-loss-e 𝟙 zero-ee)
 
   grad-gpt-loss-s : String
   grad-gpt-loss-s = pp gpt-loss-e $

@@ -54,14 +54,15 @@ module Eval (r : Real) (rp : RealProp r) where
   eval (var x) ρ = lookup x ρ
   eval 𝟘 ρ = K (fromℕ 0)
   eval 𝟙 ρ = K (fromℕ 1)
+  eval π ρ = K (πᵣ)
   eval (⊟ e) ρ = Ar.map -_ (eval e ρ)
-  eval (relu e) ρ = Ar.map (_∨_ 0ᵣ) (eval e ρ)
+  eval (erf e) ρ = Ar.map erf_ (eval e ρ)
   eval (√ e) ρ = Ar.map √_ (eval e ρ)
   eval (𝟙/ e) ρ = Ar.map 1/_ (eval e ρ)
-  eval (𝕚+ e) ρ = Ar.map I+ (eval e ρ)
-  eval (ln e) ρ = Ar.map log (eval e ρ)
+  eval (𝕖^ e) ρ = Ar.map e^_ (eval e ρ)
+  eval (ln e) ρ = Ar.map ln_ (eval e ρ)
   eval (softmax e) ρ = Softmax (eval e ρ)
-  eval (scaledown x e) ρ = Ar.map (_÷ fromℕ x) (eval e ρ)
+  eval (e /ₙ x) ρ = Ar.map (_÷ fromℕ x) (eval e ρ)
   eval (e ⊞ e₁) ρ = Ar.zipWith _+_ (eval e ρ) (eval e₁ ρ)
   eval (e ⊠ e₁) ρ = Ar.zipWith _*_ (eval e ρ) (eval e₁ ρ)
   eval (imaps e) ρ i = eval e (ρ , λ _ → i) []
@@ -131,15 +132,16 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-cong (var x) eq = lookup-≈ᶜ eq x
   eval-cong 𝟘 eq = λ i → refl
   eval-cong 𝟙 eq = λ i → refl
+  eval-cong π eq = λ i → refl
   eval-cong (⊟ e) eq i = cong (-_) (eval-cong e eq i)
-  eval-cong (relu e) eq i = cong (_∨_ 0ᵣ) (eval-cong e eq i)
+  eval-cong (erf e) eq i = cong (erf_) (eval-cong e eq i)
   eval-cong (√ e) eq i = cong √_ (eval-cong e eq i)
   eval-cong (𝟙/ e) eq i = cong 1/_ (eval-cong e eq i)
-  eval-cong (𝕚+ e) eq i = cong I+ (eval-cong e eq i)
-  eval-cong (ln e) eq i = cong log (eval-cong e eq i)
+  eval-cong (𝕖^ e) eq i = cong (e^_) (eval-cong e eq i)
+  eval-cong (ln e) eq i = cong ln_ (eval-cong e eq i)
   eval-cong (uop softmaxₒ e) eq i = cong₂ _÷_ (cong e^_ (eval-cong e eq i))
     ((sum-cong _+_ _ {e^_ ∘ eval e _} (cong e^_ ∘ eval-cong e eq)))
-  eval-cong (scaledown x e) eq i = cong (_÷ fromℕ x) (eval-cong e eq i)
+  eval-cong (e /ₙ x) eq i = cong (_÷ fromℕ x) (eval-cong e eq i)
   eval-cong (e ⊞ e₁) eq i = cong₂ _+_ (eval-cong e eq i) (eval-cong e₁ eq i)
   eval-cong (e ⊠ e₁) eq i = cong₂ _*_ (eval-cong e eq i) (eval-cong e₁ eq i)
   eval-cong (imaps e) eq i = eval-cong e (eq ▹ λ _ → refl) []
@@ -186,13 +188,14 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-wk w (var x) ρ = eval-wkv w x ρ
   eval-wk w 𝟘 ρ i = refl
   eval-wk w 𝟙 ρ i = refl
-  eval-wk w (scaledown x e) ρ = Ar.map-cong (_÷ fromℕ x) (eval-wk w e ρ)
+  eval-wk w π ρ i = refl
+  eval-wk w (e /ₙ x) ρ = Ar.map-cong (_÷ fromℕ x) (eval-wk w e ρ)
   eval-wk w (⊟ e) ρ = Ar.map-cong -_ (eval-wk w e ρ)
-  eval-wk w (relu e) ρ = Ar.map-cong (_∨_ 0ᵣ) (eval-wk w e ρ)
-  eval-wk w (𝕚+ e) ρ = Ar.map-cong I+ (eval-wk w e ρ)
+  eval-wk w (erf e) ρ = Ar.map-cong erf_ (eval-wk w e ρ)
+  eval-wk w (𝕖^ e) ρ = Ar.map-cong e^_ (eval-wk w e ρ)
   eval-wk w (√ e) ρ = Ar.map-cong √_ (eval-wk w e ρ)
   eval-wk w (𝟙/ e) ρ = Ar.map-cong 1/_ (eval-wk w e ρ)
-  eval-wk w (ln e) ρ = Ar.map-cong log (eval-wk w e ρ)
+  eval-wk w (ln e) ρ = Ar.map-cong ln_ (eval-wk w e ρ)
   eval-wk w (softmax e) ρ i = cong₂ _÷_ (cong e^_ (eval-wk w e ρ i))
     (sum-cong _+_ _ {e^_ ∘ eval (wk w e) ρ} (cong e^_ ∘ eval-wk w e ρ))
 
@@ -247,6 +250,7 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-sub (var x) ρ s = eval-subv s ρ x
   eval-sub 𝟘 ρ s = reflᵃ
   eval-sub 𝟙 ρ s = reflᵃ
+  eval-sub π ρ s = reflᵃ
   eval-sub (imaps e) ρ s i = eval-sub e (ρ , λ _ → i) (skeep s) []
                              ∙ eval-cong e (sub-env-sdrop _ ▹ λ _ → refl) []
   eval-sub (sels e e₁) ρ s [] = eval-sub e ρ s (eval (sub e₁ s) ρ [])
@@ -283,16 +287,16 @@ module Eval (r : Real) (rp : RealProp r) where
   ... | no ¬q = ⊥-elim (¬q a)
   eval-sub (e ⊞ e₁) ρ s i = cong₂ _+_ (eval-sub e ρ s i) (eval-sub e₁ ρ s i)
   eval-sub (e ⊠ e₁) ρ s i = cong₂ _*_ (eval-sub e ρ s i) (eval-sub e₁ ρ s i)
-  eval-sub (scaledown x e) ρ s i = cong (_÷ fromℕ x) (eval-sub e ρ s i)
+  eval-sub (e /ₙ x) ρ s i = cong (_÷ fromℕ x) (eval-sub e ρ s i)
   eval-sub (⊟ e) ρ s i = cong -_ (eval-sub e ρ s i)
   eval-sub (let′ e e₁) ρ s i = eval-sub e₁ (ρ , eval (sub e s) ρ) ((wks s (skip ⊆-eq) ▹ var v₀)) i
                                ∙ eval-cong e₁ ((sub-env-wks s (skip ⊆-eq) (ρ , eval (sub e s) ρ)
                                                 ∙ᶜ sub-env-cong s wk-env-id) ▹ eval-sub e ρ s) i
-  eval-sub (relu e) ρ s i = cong (_∨_ 0ᵣ) (eval-sub e ρ s i)
-  eval-sub (𝕚+ e) ρ s i = cong I+ (eval-sub e ρ s i)
+  eval-sub (erf e) ρ s i = cong erf_ (eval-sub e ρ s i)
+  eval-sub (𝕖^ e) ρ s i = cong e^_ (eval-sub e ρ s i)
   eval-sub (√ e) ρ s i = cong √_ (eval-sub e ρ s i)
   eval-sub (𝟙/ e) ρ s i = cong 1/_ (eval-sub e ρ s i)
-  eval-sub (ln e) ρ s i = cong log (eval-sub e ρ s i)
+  eval-sub (ln e) ρ s i = cong ln_ (eval-sub e ρ s i)
   eval-sub (softmax e) ρ s i = cong₂ _÷_ (cong e^_ (eval-sub e ρ s i))
     (sum-cong _+_ _ {e^_ ∘ eval (sub e s) ρ} (cong e^_ ∘ eval-sub e ρ s))
 

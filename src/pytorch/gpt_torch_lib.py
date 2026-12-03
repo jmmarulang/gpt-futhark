@@ -48,7 +48,7 @@ class FeedForward(nn.Module):
         self.n_embd = config.n_embd
         self.net = nn.Sequential(
             nn.Linear(self.n_embd, 4 * self.n_embd, bias=True),
-            nn.ReLU(),
+            nn.GELU(),
             nn.Linear(4 * self.n_embd, self.n_embd, bias=True),
         )
 

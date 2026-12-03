@@ -245,8 +245,9 @@ module _ where
 
   to-fut 𝟘 ρ = pure $ full λ _ → return (id , "zero")
   to-fut 𝟙 ρ = pure $ full λ _ → return (id , "one")
+  to-fut π ρ = pure $ full λ _ → return (id , "F.pi")
 
-  to-fut (scaledown x e) ρ = do
+  to-fut (e /ₙ x) ρ = do
     a ← to-fut e ρ
     return $ full λ i → do
       f , b ← sem-sel-fut a i
@@ -258,12 +259,12 @@ module _ where
       f , b ← sem-sel-fut a i
       -- CHECK
       return (id , printf "(F.neg %s)" (f b))
-  to-fut (relu e) ρ = do
+  to-fut (erf e) ρ = do
     a ← to-fut e ρ
     return $ full λ i → do
       f , b ← sem-sel-fut a i
       -- CHECK
-      return (id , printf "(F.max %s zero)" (f b))
+      return (id , printf "(F.erf %s)" (f b))
   to-fut (√ e) ρ = do
     a ← to-fut e ρ
     return $ full λ i → do
@@ -276,12 +277,12 @@ module _ where
       f , b ← sem-sel-fut a i
       -- CHECK
       return (id , printf "(one F./ %s)" (f b))
-  to-fut (𝕚+ e) ρ = do
+  to-fut (𝕖^ e) ρ = do
     a ← to-fut e ρ
     return $ full λ i → do
       f , b ← sem-sel-fut a i
       -- CHECK
-      return (id , printf "(indicatorp %s)" (f b))
+      return (id , printf "(F.exp %s)" (f b))
   to-fut (ln e) ρ = do
     a ← to-fut e ρ
     return $ full λ i → do
