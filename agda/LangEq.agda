@@ -47,6 +47,18 @@ module _ where
   ⊟ₒ ≟ᵘ 𝟙/ₒ = no λ ()
   ⊟ₒ ≟ᵘ 𝕖^ₒ = no λ ()
   ⊟ₒ ≟ᵘ lnₒ = no λ ()
+  reluₒ ≟ᵘ ⊟ₒ = no λ ()
+  reluₒ ≟ᵘ reluₒ = yes refl
+  reluₒ ≟ᵘ √ₒ = no λ ()
+  reluₒ ≟ᵘ 𝟙/ₒ = no λ ()
+  reluₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  reluₒ ≟ᵘ lnₒ = no λ ()
+  𝕚+ₒ ≟ᵘ ⊟ₒ = no λ ()
+  𝕚+ₒ ≟ᵘ reluₒ = no λ ()
+  𝕚+ₒ ≟ᵘ √ₒ = no λ ()
+  𝕚+ₒ ≟ᵘ 𝟙/ₒ = no λ ()
+  𝕚+ₒ ≟ᵘ 𝕚+ₒ = yes refl
+  𝕚+ₒ ≟ᵘ lnₒ = no λ ()
   erfₒ ≟ᵘ ⊟ₒ = no λ ()
   erfₒ ≟ᵘ erfₒ = yes refl
   erfₒ ≟ᵘ √ₒ = no λ ()
@@ -107,6 +119,30 @@ module _ where
   scₒ x ≟ᵘ scₒ y with x ≟ y
   ... | no a = no λ b → a (scaledown-inj b)
   ... | yes refl = yes refl
+  ⊟ₒ ≟ᵘ reluₒ = no λ ()
+  ⊟ₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  reluₒ ≟ᵘ 𝕖^ₒ = no λ ()
+  reluₒ ≟ᵘ erfₒ = no λ ()
+  reluₒ ≟ᵘ softmaxₒ = no λ ()
+  reluₒ ≟ᵘ scₒ x = no λ ()
+  √ₒ ≟ᵘ reluₒ = no λ ()
+  √ₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  𝟙/ₒ ≟ᵘ reluₒ = no λ ()
+  𝟙/ₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  𝕚+ₒ ≟ᵘ 𝕖^ₒ = no λ ()
+  𝕚+ₒ ≟ᵘ erfₒ = no λ ()
+  𝕚+ₒ ≟ᵘ softmaxₒ = no λ ()
+  𝕚+ₒ ≟ᵘ scₒ x = no λ ()
+  lnₒ ≟ᵘ reluₒ = no λ ()
+  lnₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  𝕖^ₒ ≟ᵘ reluₒ = no λ ()
+  𝕖^ₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  erfₒ ≟ᵘ reluₒ = no λ ()
+  erfₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  softmaxₒ ≟ᵘ reluₒ = no λ ()
+  softmaxₒ ≟ᵘ 𝕚+ₒ = no λ ()
+  scₒ x ≟ᵘ reluₒ = no λ ()
+  scₒ x ≟ᵘ 𝕚+ₒ = no λ ()
 
   -- Hail UIP
   *≈-uopiq : (a b : s * p ≈ q) → a ≡ b

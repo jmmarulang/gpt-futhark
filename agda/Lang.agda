@@ -100,8 +100,10 @@ module _ where
     -- logistic
     ⊟ₒ
     -- Jairo made
+      reluₒ
       √ₒ
       𝟙/ₒ
+      𝕚+ₒ
       lnₒ
       𝕖^ₒ
       erfₒ
@@ -143,6 +145,8 @@ module _ where
   pattern √     a = uop √ₒ a
   pattern 𝟙/    a = uop 𝟙/ₒ a
   pattern erf   a = uop erfₒ a
+  pattern relu   a = uop reluₒ a
+  pattern 𝕚+    a = uop 𝕚+ₒ a
   pattern 𝕖^     a = uop 𝕖^ₒ a
   pattern ln    a = uop lnₒ a
   pattern softmax {s} a = uop {s = s} softmaxₒ a

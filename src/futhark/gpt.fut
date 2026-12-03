@@ -128,6 +128,7 @@ module nn (F: real) = {
 
   --==== This is the generated function. ====--
 
+#[unsafe] --DANGER: Is this correct?
 def forward_seq [bs]
   (wt: [27][16]real)
   (wp: [16][16]real)
@@ -176,7 +177,7 @@ in (let x76 = (F.sqrt (x75 F.+ (one F./ fromi64 100000)))
 in (imap1 16 (\i77 -> (((x73[i77] F.* (one F./ x76)) F.* wf[i77]) F.+ bf[i77]))))))))))
 in (imap1 16 (\i13 -> (imap1 27 (\i83 -> ((isum1 16 (\i84 -> (wt[i83][i84] F.* x12[i13][i84]))) F.+ bc[i83])))))))))))))))))))
 
-
+#[unsafe] --DANGER: Is this correct?
 def cal_loss [bs]
   (wt: [27][16]real)
   (wp: [16][16]real)
@@ -194,6 +195,7 @@ def cal_loss [bs]
   (ids: [bs][16][1]i64)
   (target: [bs][16][27]real)
   : real =
+#[unsafe] --DANGER: Is this correct?
 (let x0 = (imap1 bs (\i5 -> (let x6 = (imap1 16 (\i19 -> (imap1 16 (\i20 -> (wp[i19][i20] F.+ wt[ids[i5][i19][0]][i20])))))
 in (let x7 = (imap1 16 (\i21 -> (let x22 = (imap1 16 (\i28 -> ((isum1 16 (\i29 -> x6[i21][i29])) F./ fromi64 16)))
 in (let x23 = (imap1 16 (\i30 -> (x6[i21][i30] F.+ (F.neg x22[i30]))))
@@ -228,8 +230,7 @@ in (let x1 = (imap3 bs 16 27 (\i90 i91 i92 -> (target[i90][i91][i92] F.* (F.neg 
 in x94[i92]))))))
 in ((isum3 bs 16 27 (\i2 i3 i4 -> x1[i2][i3][i4])) F./ fromi64 (bs * 16))))
 
-
-
+#[unsafe] --DANGER: Is this correct?
 def grad [bs]
   (wt: [27][16]real)
   (wp: [16][16]real)
@@ -262,6 +263,7 @@ def grad [bs]
   [27]real,  -- vocabulary projection weights
   -- [27][16]real, [27]real,  -- vocabulary projection weights
   ) =
+#[unsafe] --DANGER: Is this correct?
 let x0 = (imap1 bs (\i1 -> (let x2 = (imap1 16 (\i15 -> (imap1 16 (\i16 -> (wp[i15][i16] F.+ wt[ids[i1][i15][0]][i16])))))
 in (let x3 = (imap1 16 (\i17 -> (let x18 = (imap1 16 (\i23 -> ((isum1 16 (\i24 -> x2[i17][i24])) F./ fromi64 16)))
 in (let x19 = (imap1 16 (\i25 -> (x2[i17][i25] F.+ (F.neg x18[i25]))))
@@ -395,6 +397,7 @@ let dbc = (imap1 27 (\i483 -> (isum1 bs (\i481 -> (isum1 16 (\i482 -> x100[i481]
 let dtarget = (imap3 bs 16 27 (\i484 i485 i486 -> (x80[i484][i485][i486] F.* (F.neg (F.log (let x488 = (isoftmax1 27 (\i487 -> x0[i484][i485][i487]))
 in x488[i486]))))))
 
+
 in (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc)
 }
 
@@ -513,6 +516,7 @@ entry loss [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
     (target :> [bs][16][27]f64)
               :> f64)
 
+#[unsafe] --DANGER: Is this correct?
 def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
    let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
    let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
@@ -522,6 +526,7 @@ def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
   --  let ws = (imap3 bs sl ed (\i j k -> wt[tokens[i][j]][k]))
    -- cal gradient
    let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc) =
+    #[unsafe] --DANGER: Is this correct?
     (nn64.grad
     (wt:> [27][16]f64)
     (wp:> [16][16]f64)
@@ -558,6 +563,7 @@ def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
   --  let dwt = (imap2 vo ed (\m n -> nn64.isum2 bs sl (\i k -> if (tokens[i][k] == m) then dws[i][k][n] else 0)))
    in  (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo,  dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc)
 
+#[unsafe] --DANGER: Is this correct?
 def adam_opt1 [n]  (w : [n]f64) (mw : [n]f64) (vw : [n]f64)
   (dw : [n]f64) (step : i64) (lt_r : f64):
   ([n]f64, [n]f64, [n]f64) =
@@ -572,6 +578,7 @@ def adam_opt1 [n]  (w : [n]f64) (mw : [n]f64) (vw : [n]f64)
     w[i] - (lt_r * m_hat[i] / ((v_hat[i] ** 0.5) + 0.00000001)))
   in (new_w, new_mw, new_vw)
 
+#[unsafe] --DANGER: Is this correct?
 def adam_opt2 [n] [m] (w : [n][m]f64) (mw : [n][m]f64) (vw : [n][m]f64)
   (dw : [n][m]f64) (step : i64) (lt_r : f64):
   ([n][m]f64, [n][m]f64, [n][m]f64) =
@@ -587,6 +594,7 @@ def adam_opt2 [n] [m] (w : [n][m]f64) (mw : [n][m]f64) (vw : [n][m]f64)
     w[i][j] - (lt_r * m_hat[i][j] / ((v_hat[i][j] ** 0.5) + 0.00000001)))
   in (new_w, new_mw, new_vw)
 
+#[unsafe] --DANGER: Is this correct?
 def adam_opt (p : params) (mp : params) (vp : params)
   (dp : params) (step : i64) steps :
   (params,  params,  params) =
@@ -647,6 +655,7 @@ def adam_opt (p : params) (mp : params) (vp : params)
   let vp' = to_params vwt vwp vwa vba vwqry vbqry vwkey vbkey vwval vbval vwo vbo vwm vbm vwu vbu vwd vbd vwf vbf vbc
   in (p', mp', vp')
 
+#[unsafe] --DANGER: Is this correct?
 def cal_step [bs] (p : params) (mp : params) (vp : params)
   (batch : [bs][sl]i64) (mask : [sl][sl]f64)
   (step : i64) steps :

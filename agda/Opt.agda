@@ -95,6 +95,12 @@ module Opt (r : Real) (rp : RealProp r) where
     ... | softmaxₒ    | a , ap = softmax a
       , λ ρ i → cong₂ _÷_ (cong e^_ (ap _ _)) (sum-cong _+_ _ {e^_ ∘ (eval e ρ)}
         λ j → cong e^_ (ap _ _))
+    -- default
+    ... | reluₒ | a , ap = relu a
+      , λ ρ j → cong (_∨_ 0ᵣ) (ap ρ j)
+    -- default
+    ... | 𝕚+ₒ   | a , ap = 𝕚+ a
+      , λ ρ j → cong I+ (ap ρ j)
 -- bop
     opt (bop x e e₁) with x | opt e | opt e₁
     ... | ⊞ₒ | 𝟘 , ap | b , bp = b

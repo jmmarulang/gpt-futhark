@@ -8,8 +8,8 @@ record Real : Set₁ where
     R : Set
     fromℕ : ℕ → R
     ∞ᵣ πᵣ : R
-    _+_ _*_ _÷_ : R → R → R
-    -_ e^_ √_ ln_ erf_ : R → R
+    _+_ _*_ _÷_ _∨_ : R → R → R
+    -_ e^_ √_ ln_ erf_ I+ : R → R
 
   infixl 10 _+_
   infixl 15 _*_

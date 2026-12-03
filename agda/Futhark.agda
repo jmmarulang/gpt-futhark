@@ -296,6 +296,18 @@ module _ where
     return $ full λ j → do
       f , b ← sem-sel-fut a i
       return (printf "(let %s = %s\nin %s)" sf (to-softmax s i (f b)) , to-sel j sf)
+  to-fut (relu e) ρ = do
+    a ← to-fut e ρ
+    return $ full λ i → do
+      f , b ← sem-sel-fut a i
+      -- CHECK
+      return (id , printf "(F.max %s zero)" (f b))
+  to-fut (𝕚+ e) ρ = do
+    a ← to-fut e ρ
+    return $ full λ i → do
+      f , b ← sem-sel-fut a i
+      -- CHECK
+      return (id , printf "(indicatorp %s)" (f b))
   to-fut (e ⊞ e₁) ρ = do
     l ← to-fut e ρ
     r ← to-fut e₁ ρ

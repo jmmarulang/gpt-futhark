@@ -74,6 +74,8 @@ module Eval (r : Real) (rp : RealProp r) where
   eval (selb x e e₁) ρ = Ar.selb (eval e ρ) x (eval e₁ ρ [])
   eval (zero-but e e₁ e₂) ρ = zb (eval e ρ []) (eval e₁ ρ []) (eval e₂ ρ)
   eval (let′ e e₁) ρ = eval e₁ (ρ , eval e ρ)
+  eval (relu e) ρ = Ar.map (_∨_ 0ᵣ) (eval e ρ)
+  eval (𝕚+ e) ρ = Ar.map I+ (eval e ρ)
 
   eval′ : E Γ (ar′ s B) → ⟦ Γ ⟧ᶜ → ⟦ ar′ s B ⟧ˢ
   eval′ = eval
@@ -161,6 +163,8 @@ module Eval (r : Real) (rp : RealProp r) where
   ... | no p  | yes q = ⊥-elim (p (eval-cong e eq [] ∙ q ∙ sym (eval-cong e₁ eq [])))
   ... | no _  | no _  = refl
   eval-cong (let′ e e₁) eq i = eval-cong e₁ (eq ▹ eval-cong e eq) i
+  eval-cong (relu e) eq i = cong (_∨_ 0ᵣ) (eval-cong e eq i)
+  eval-cong (𝕚+ e) eq i = cong I+ (eval-cong e eq i)
 
   open WkSub hiding (_∙ˢ_)
 
@@ -222,6 +226,8 @@ module Eval (r : Real) (rp : RealProp r) where
   ... | p | q | no r  | no rr = λ i → refl
   eval-wk w (let′ e e₁) ρ = eval-cong (wk (keep w) e₁){ν = ρ , eval e (wk-env w ρ)} (reflᶜ ▹ eval-wk w e ρ)
                             ∙ˢ eval-wk (keep w) e₁ _
+  eval-wk w (relu e) ρ = Ar.map-cong (_∨_ 0ᵣ) (eval-wk w e ρ)
+  eval-wk w (𝕚+ e) ρ = Ar.map-cong I+ (eval-wk w e ρ)
 
   sub-env-wks : (s : Sub Γ Δ) → (w : Γ ⊆ Ψ) → ∀ ρ → sub-env (wks s w) ρ ≈ᶜ sub-env s (wk-env w ρ)
   sub-env-wks ε w _ = ε
@@ -299,6 +305,8 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-sub (ln e) ρ s i = cong ln_ (eval-sub e ρ s i)
   eval-sub (softmax e) ρ s i = cong₂ _÷_ (cong e^_ (eval-sub e ρ s i))
     (sum-cong _+_ _ {e^_ ∘ eval (sub e s) ρ} (cong e^_ ∘ eval-sub e ρ s))
+  eval-sub (relu e) ρ s i = cong (_∨_ 0ᵣ) (eval-sub e ρ s i)
+  eval-sub (𝕚+ e) ρ s i = cong I+ (eval-sub e ρ s i)
 
   eval-zb : (a : E Γ (ar s)) (i : E Γ (ix p)) → ∀ ρ → eval (zero-but i i a) ρ ≈ᵃ eval a ρ
   eval-zb a i ρ with eval i ρ [] ≟ₚ eval i ρ []
