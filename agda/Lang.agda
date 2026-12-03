@@ -699,10 +699,11 @@ module Primitives where
       Let attn := (map {sl} $ cat (θ .att-eq)) ((trₗ {ah} {sl}) sattn) In
       Let x₂ := x₀ ⊞ ((map {sl} (linear ⟨ θ .wo ⟩ ⟨ θ .bo ⟩)) attn) In
       Let x₃ := (m-rmsnorm {s = sl} ⟨ θ .wm ⟩ ⟨ θ .bm ⟩) x₂ In
-      Let rl := gelu ((map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃) In
-      Let x₄ := x₂ ⊞ ((map {sl} (linear ⟨ θ .wd ⟩ ⟨ θ .bd ⟩)) rl) In
-      Let x₅ := (m-rmsnorm {s = sl} ⟨ θ .wf ⟩ ⟨ θ .bf ⟩) x₄ In
-      (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₅
+      Let x₄ := (map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃ In
+      Let rl := gelu x₄ In
+      Let x₅ := x₂ ⊞ ((map {sl} (linear ⟨ θ .wd ⟩ ⟨ θ .bd ⟩)) rl) In
+      Let x₆ := (m-rmsnorm {s = sl} ⟨ θ .wf ⟩ ⟨ θ .bf ⟩) x₅ In
+      (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₆
 
     gpt-forward : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ sl ed ah hd fd vo
