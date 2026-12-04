@@ -36,12 +36,12 @@ n_batch = 1 # number of batches
 # These are static in Futhark
 tdtype = torch.float64
 fdtype = np.float64
-n_embd = 768 # width of the network (embedding dimension)
-seq_size = 1024   # maximum context length of the attention window
+n_embd = 16 # width of the network (embedding dimension)
+seq_size = 16   # maximum context length of the attention window
 forward_dim = 4 * n_embd
-n_head = 12      # number of attention heads
+n_head = 4      # number of attention heads
 n_layer = 1     # number of layers
-vocab_size = 50257 # vocabulary size including the padding token
+vocab_size = 27 # vocabulary size including the padding token
 head_dim = n_embd // n_head # derived dimension of each head
 assert n_embd % n_head == 0
 n_seq = batch_size * n_batch # derived total number of processed sequences
@@ -283,5 +283,5 @@ futhark_logits = futhark_logits[:,:-1]
 
 # # -------------------------------------
 # # TESTS
-# print("futhark loss", futhark_loss)
+print("futhark loss", futhark_loss)
 print("torch   loss", torch_loss)
