@@ -739,7 +739,7 @@ module Primitives where
 
       -- Let losses := cross-entropy sc θ batch target In mean losses
 
-    AH = [ 11100 ] ; HD = [ 22200 ] ; SL = [ 33300 ] ; FD = [ 44400 ] ; SC = 77700
+    AH = [ 11100 ] ; HD = [ 22200 ] ; SL = [ 33300 ] ; FD = [ 44400 ] ; SC = 2
     VO = [ 55500 ] ; BS = [ 66600 ] ; ED = [ 246420000 ]
 
     PR : AH * HD ≈ ED

@@ -31,19 +31,19 @@ aot_compile = True # If true, torch model is compiled ahead of time
 batch_size = 2 # number of sequences per batch
 n_batch = 1 # number of batches
 
-# n_embd = 16 # width of the network (embedding dimension)
-# seq_size = 16  # maximum context length of the attention window
-# forward_dim = 4 * n_embd
-# n_head = 4      # number of attention heads
-# head_dim = 4   # dimension of each head
-# vocab_size = 27 # vocabulary size including the padding token
-
-n_embd = 256 # width of the network (embedding dimension)
-seq_size = 256  # maximum context length of the attention window
+n_embd = 16 # width of the network (embedding dimension)
+seq_size = 16  # maximum context length of the attention window
 forward_dim = 4 * n_embd
-n_head = 8      # number of attention heads
-head_dim = 32   # dimension of each head
-vocab_size = 74 # vocabulary size including the padding token
+n_head = 4      # number of attention heads
+head_dim = 4   # dimension of each head
+vocab_size = 27 # vocabulary size including the padding token
+
+# n_embd = 256 # width of the network (embedding dimension)
+# seq_size = 256  # maximum context length of the attention window
+# forward_dim = 4 * n_embd
+# n_head = 8      # number of attention heads
+# head_dim = 32   # dimension of each head
+# vocab_size = 74 # vocabulary size including the padding token
 
 # -------------------------------------
 # FIXED HYPERPARAMETERS
@@ -150,7 +150,7 @@ fwdic['bc'][:] = twdict['lm_head.bias']
 ones = np.ones((seq_size,seq_size), dtype=fdtype)
 cau_mask = (ones - np.tril(ones))
 
-# # # -------------------------------------
+# # -------------------------------------
 # # # TRAINING TORCH
 
 # We use batch_offsets to avoid adding an extra loop that extracts the batches
