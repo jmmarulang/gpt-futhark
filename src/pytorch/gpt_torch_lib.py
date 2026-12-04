@@ -26,7 +26,7 @@ class MultiHeadAttention(nn.Module):
         self.n_head = config.n_head
         self.head_dim = config.head_dim
         self.n_embd = config.n_embd
-        # all heads' q, k, v in one matmul instead of 3 * n_head small ones
+        # all heads' q, k, v in one matmul instead of 3 small ones
         self.qkv = nn.Linear(self.n_embd, 3 * self.n_head * self.head_dim, bias=True)
         self.proj = nn.Linear(self.head_dim * self.n_head, self.n_embd, bias=True)
 
