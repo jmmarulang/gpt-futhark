@@ -403,14 +403,21 @@ module nn64 = nn f64
 -- let fd : i64 = 3072
 -- let vo : i64 = 50257
 
-let sl : i64 = 16
-let ed : i64 = 16
-let ah : i64 = 4
-let hd : i64 = 4
-let fd : i64 = 64
-let vo : i64 = 27
+-- let sl : i64 = 16
+-- let ed : i64 = 16
+-- let ah : i64 = 4
+-- let hd : i64 = 4
+-- let fd : i64 = 64
+-- let vo : i64 = 27
 
-type params =
+-- let sl : i64 = 256
+-- let ed : i64 = 256
+-- let ah : i64 = 8
+-- let hd : i64 = 32
+-- let vo : i64 = 74
+-- let fd : i64 = 4 * ed
+
+type params [sl] [ed] [fd] [vo] =
   {
   wt   : [vo][ed]f64,                    -- token embeddings
   wp   : [sl][ed]f64,                    -- position embeddings
@@ -427,6 +434,7 @@ type params =
   }
 
 entry to_params
+    [sl] [ed] [fd] [vo]
     (wt: [vo][ed]f64)
     (wp: [sl][ed]f64)
     (wa: [ed]f64) (ba: [ed]f64)
@@ -438,10 +446,10 @@ entry to_params
     (wu: [fd][ed]f64) (bu: [fd]f64)
     (wd: [ed][fd]f64) (bd: [ed]f64)
     (wf: [ed]f64) (bf: [ed]f64)
-    (bc: [vo]f64) : params =
+    (bc: [vo]f64) : params [sl] [ed] [fd] [vo] =
   {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc}
 
-def from_params (p : params) :
+def from_params [sl] [ed] [fd] [vo] (p : params [sl] [ed] [fd] [vo]) :
   (
   [vo][ed]f64, -- token embeddings
   [sl][ed]f64, -- position embeddings
@@ -459,28 +467,28 @@ def from_params (p : params) :
   let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
   in (wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc)
 
-entry forward [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
+entry forward [bs] [sl] [ed] [fd] [vo] ah hd (p : params [sl] [ed] [fd] [vo]) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
   let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
    let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
    in (nn64.forward_seq ah hd wt wp wa ba wqry bqry wkey bkey wval bval wo bo mask wm bm wu bu wd bd wf bf bc ids')
 
-entry cal_target [bs] (ids : [bs][sl]i64) : [bs][sl]i64 =
+entry cal_target [bs] [sl] (ids : [bs][sl]i64) : [bs][sl]i64 =
   imap2 bs sl (\i j -> if (j < sl - 1) then ids[i][j + 1] else 666)
 
-entry cal_target_mask [bs] (target : [bs][sl]i64) : [bs][sl][vo]f64 =
+entry cal_target_mask [bs] [sl] (vo : i64) (target : [bs][sl]i64) : [bs][sl][vo]f64 =
   imap3 bs sl vo (\i j k -> (if ((target[i][j] == k)) then 1 else 0))
 
-entry loss [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
+entry loss [bs] [sl] [ed] [fd] [vo] ah hd (p : params [sl] [ed] [fd] [vo]) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
    let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
    let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
-   let target = cal_target_mask (cal_target ids)
+   let target = cal_target_mask vo (cal_target ids)
    in (nn64.cal_loss ah hd wt wp wa ba wqry bqry wkey bkey wval bval wo bo mask wm bm wu bu wd bd wf bf bc ids' target)
 
 #[unsafe] --DANGER: Is this correct?
-def grad [bs] (p : params) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
+def grad [bs] [sl] [ed] [fd] [vo] ah hd (p : params [sl] [ed] [fd] [vo]) (ids : [bs][sl]i64) (mask : [sl][sl]f64) =
    let {wt, wp, wa, ba, wqry, bqry, wkey, bkey, wval, bval, wo, bo, wm, bm, wu, bu, wd, bd, wf, bf, bc} = p
    let ids' = (imap3 bs sl 1 (\i j _ -> ids[i][j]))
-   let target = cal_target_mask (cal_target ids)
+   let target = cal_target_mask vo (cal_target ids)
    let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc) =
     #[unsafe] --DANGER: Is this correct?
     (nn64.grad ah hd wt wp wa ba wqry bqry wkey bkey wval bval wo bo mask wm bm wu bu wd bd wf bf bc ids' target) :>
@@ -532,9 +540,9 @@ def adam_opt2 [n] [m] (w : [n][m]f64) (mw : [n][m]f64) (vw : [n][m]f64)
   in (new_w, new_mw, new_vw)
 
 #[unsafe] --DANGER: Is this correct?
-def adam_opt (p : params) (mp : params) (vp : params)
-  (dp : params) (step : i64) steps :
-  (params,  params,  params) =
+def adam_opt [sl] [ed] [fd] [vo] (p : params [sl] [ed] [fd] [vo]) (mp : params [sl] [ed] [fd] [vo]) (vp : params [sl] [ed] [fd] [vo])
+  (dp : params [sl] [ed] [fd] [vo]) (step : i64) steps :
+  (params [sl] [ed] [fd] [vo],  params [sl] [ed] [fd] [vo],  params [sl] [ed] [fd] [vo]) =
   let lt_r = 0.01 * (1 - (nn64.fromi64 step) / (nn64.fromi64 steps))
   let (wt, mwt, vwt) =
     adam_opt2 p.wt mp.wt vp.wt dp.wt step lt_r
@@ -593,31 +601,31 @@ def adam_opt (p : params) (mp : params) (vp : params)
   in (p', mp', vp')
 
 #[unsafe] --DANGER: Is this correct?
-def cal_step [bs] (p : params) (mp : params) (vp : params)
+def cal_step [bs] [sl] [ed] [fd] [vo] ah hd (p : params [sl] [ed] [fd] [vo]) (mp : params [sl] [ed] [fd] [vo]) (vp : params [sl] [ed] [fd] [vo])
   (batch : [bs][sl]i64) (mask : [sl][sl]f64)
   (step : i64) steps :
-  (params,  params,  params) =
+  (params [sl] [ed] [fd] [vo],  params [sl] [ed] [fd] [vo],  params [sl] [ed] [fd] [vo]) =
   -- cal gradient
   let (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm, dbm, dwu, dbu, dwd, dbd, dwf, dbf, dbc) =
-    grad p batch mask
+    grad ah hd p batch mask
   let dp = to_params dwt dwp dwa dba dwqry dbqry dwkey dbkey dwval dbval dwo dbo dwm dbm dwu dbu dwd dbd dwf dbf dbc
   -- cal new model weights
   let (p', mp', vp') =
     adam_opt p mp vp dp step steps
   in (p', mp', vp')
 
-entry train [bs] [steps] (p : params) (mp : params) (vp : params)
+entry train [bs] [sl] [ed] [fd] [vo] [steps] ah hd (p : params [sl] [ed] [fd] [vo]) (mp : params [sl] [ed] [fd] [vo]) (vp : params [sl] [ed] [fd] [vo])
   (mask : [sl][sl]f64)
   (batches  : [steps][bs][sl]i64) =
   let (new_p, new_mp, new_vp) =
     loop (p', mp', vp') = (p, mp, vp)
     for step < steps do
       let batch = batches[step]
-      let (p', mp', vp') = (cal_step p' mp' vp' batch mask step steps)
+      let (p', mp', vp') = (cal_step ah hd p' mp' vp' batch mask step steps)
       in (p', mp', vp')
   in ((from_params new_p), (from_params new_mp), (from_params new_vp))
 
-entry zero_params : params =
+entry zero_params sl ed fd vo : params [sl] [ed] [fd] [vo] =
   let wt = imap2 vo ed (\_ _ -> 0)
   let wp = imap2 sl ed (\_ _ -> 0)
   let wa = imap1 ed (\_ -> 0)

@@ -29,7 +29,7 @@ print("Selected device:", device)
 # To play around with
 aot_compile = True # If true, torch model is compiled ahead of time
 batch_size = 5 # number of sequences per batch
-n_batch = 1 # number of batches
+n_batch = 5 # number of batches
 
 # -------------------------------------
 # FIXED HYPERPARAMETERS
@@ -144,104 +144,110 @@ fwdic['bc'][:] = twdict['lm_head.bias']
 ones = np.ones((seq_size,seq_size), dtype=fdtype)
 cau_mask = (ones - np.tril(ones))
 
-# # -------------------------------------
+# # # -------------------------------------
 # # # TRAINING TORCH
 
-# # We use batch_offsets to avoid adding an extra loop that extracts the batches
-# batch_offsets = torch.arange(batch_size, device=device)
+# We use batch_offsets to avoid adding an extra loop that extracts the batches
+batch_offsets = torch.arange(batch_size, device=device)
 
-# # Compile ahead of time?
-# if aot_compile:
-#     print("Compiling Torch")
-#     start = time.time()
-#     # Torch asks for example inputs to compile ahead of time
-#     example_batch = torch.randint(
-#         0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
-#     )
-#     example_target = torch.randint(
-#         0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
-#     )
-#     # Compiled forward pass
-#     compiled_fn = train_model.forward.aot_compile(
-#         ((example_batch, example_target), {})
-#     )
-#     end = time.time()
-#     print("torch compiling time", end - start)
+# Compile ahead of time?
+if aot_compile:
+    print("Compiling Torch")
+    start = time.time()
+    # Torch asks for example inputs to compile ahead of time
+    example_batch = torch.randint(
+        0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
+    )
+    example_target = torch.randint(
+        0, vocab_size, (batch_size, seq_size -1), dtype=torch.long, device=device
+    )
+    # Compiled forward pass
+    compiled_fn = train_model.forward.aot_compile(
+        ((example_batch, example_target), {})
+    )
+    end = time.time()
+    print("torch compiling time", end - start)
 
-# print("Training Torch")
+print("Training Torch")
 
-# torch_model.train()
-# # Start timer
-# start = time.time()
-# # Each sequence is of length seq_size - 1.
-# # This is so the target does not go out of index bounds
-# n = seq_size - 1
-# # For each batch...
-# for step in range(n_batch):
-#     # Get a batch and a target
-#     seqs = torch.tensor(data[(batch_offsets + step * batch_size)], dtype=torch.long, device=device)
-#     batch = seqs[:, :n].contiguous()
-#     target = seqs[:, 1:n+1].contiguous()
+torch_model.train()
+# Start timer
+start = time.time()
+# Each sequence is of length seq_size - 1.
+# This is so the target does not go out of index bounds
+n = seq_size - 1
+# For each batch...
+for step in range(n_batch):
+    # Get a batch and a target
+    seqs = torch.tensor(data[(batch_offsets + step * batch_size)], dtype=torch.long, device=device)
+    batch = seqs[:, :n].contiguous()
+    target = seqs[:, 1:n+1].contiguous()
 
-#     # Forward pass
-#     torch.compiler.cudagraph_mark_step_begin()
-#     if aot_compile:
-#         _, loss = compiled_fn(torch_model, batch, target)
-#     else:
-#         _, loss = torch_model(batch, target)
+    # Forward pass
+    torch.compiler.cudagraph_mark_step_begin()
+    if aot_compile:
+        _, loss = compiled_fn(torch_model, batch, target)
+    else:
+        _, loss = torch_model(batch, target)
 
-#     # Backpropagation
-#     optimizer.zero_grad(set_to_none=True)
-#     loss.backward()
-#     # Optimization
-#     optimizer.step()
-#     scheduler.step()
+    # Backpropagation
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    # Optimization
+    optimizer.step()
+    scheduler.step()
 
-# if device.type == 'cuda':
-#     torch.cuda.synchronize()
-# # End timer
-# end = time.time()
-# print("torch training time", end - start)
+if device.type == 'cuda':
+    torch.cuda.synchronize()
+# End timer
+end = time.time()
+print("torch training time", end - start)
 
-# # # -------------------------------------
-# # # TRAINING FUT
-# print("Training Futhark")
+# # -------------------------------------
+# # TRAINING FUT
+print("Training Futhark")
 
-# #Preprocessing
-# # All batches
-# batches = np.zeros((n_batch, batch_size, seq_size)).astype(np.int64, copy=False)
-# # Attention mask
-# mask = -1*big_num*cau_mask
+#Preprocessing
+# All batches
+batches = np.zeros((n_batch, batch_size, seq_size)).astype(np.int64, copy=False)
+# Attention mask
+mask = -1*big_num*cau_mask
 
-# # We use batch_offsets to avoid adding an extra loop that extracts the batches
-# batch_offsets = np.arange(batch_size)
+# We use batch_offsets to avoid adding an extra loop that extracts the batches
+batch_offsets = np.arange(batch_size)
 
-# # Call server and put values
-# with futhark_server.Server(futhark) as server:
-#     for k , data in fwdic.items():
-#         server.put_value(k, data)
-#     server.cmd_call('to_params', 'p', *fwdic.keys())
-#     server.cmd_call('zero_params', 'mp')
-#     server.cmd_call('zero_params', 'vp')
-#     server.put_value('mask', mask)
+# Call server and put values
+with futhark_server.Server(futhark) as server:
+    for k , kdata in fwdic.items():
+        server.put_value(k, kdata)
+    server.put_value('sl', np.array(seq_size))
+    server.put_value('ed', np.array(n_embd))
+    server.put_value('fd', np.array(forward_dim))
+    server.put_value('vo', np.array(vocab_size))
+    server.put_value('ah', np.array(n_head))
+    server.put_value('hd', np.array(head_dim))
+    server.cmd_call('to_params', 'p', *fwdic.keys())
+    server.cmd_call('zero_params', 'mp', 'sl', 'ed', 'fd', 'vo')
+    server.cmd_call('zero_params', 'vp', 'sl', 'ed', 'fd', 'vo')
+    server.put_value('mask', mask)
 
-#     for step in range(n_batch):
-#         batches[step] = data[(batch_offsets + step * batch_size)]
+    for step in range(n_batch):
+        batches[step] = data[(batch_offsets + step * batch_size)]
 
-#     server.put_value('batches', batches)
-#     # Start timer
-#     start = time.time()
-#     server.cmd_call('train', 'p_mp_vp', 'p', 'mp', 'vp', 'mask', 'batches')
-#     # End timer
-#     end = time.time()
-#     p_mp_vp = server.get_value('p_mp_vp')
+    server.put_value('batches', batches)
+    # Start timer
+    start = time.time()
+    server.cmd_call('train', 'p_mp_vp', 'ah', 'hd', 'p', 'mp', 'vp', 'mask', 'batches')
+    # End timer
+    end = time.time()
+    p_mp_vp = server.get_value('p_mp_vp')
 
-# print("futhark training time", end - start)
+print("futhark training time", end - start)
 
-# for i , k in enumerate(fdimdic.keys()):
-#     fwdic[k] = p_mp_vp[i]
-#     fmdic[k] = p_mp_vp[i + 9]
-#     fmdic[k] = p_mp_vp[i + 18]
+for i , k in enumerate(fdimdic.keys()):
+    fwdic[k] = p_mp_vp[i]
+    fmdic[k] = p_mp_vp[i + 9]
+    fmdic[k] = p_mp_vp[i + 18]
 
 # #-------------------------------------
 # PROBS
@@ -272,11 +278,13 @@ mask = -1*mask*big_num
 with futhark_server.Server(futhark) as server:
     server.put_value('batch', seqs)
     server.put_value('mask', mask)
+    server.put_value('ah', np.array(n_head))
+    server.put_value('hd', np.array(head_dim))
     for k , data in fwdic.items():
         server.put_value(k, data)
     server.cmd_call('to_params', 'fparams', *fwdic.keys())
-    server.cmd_call('forward', 'flogits', 'fparams', 'batch', 'mask')
-    server.cmd_call('loss', 'floss', 'fparams', 'batch', 'mask')
+    server.cmd_call('forward', 'flogits', 'ah', 'hd', 'fparams', 'batch', 'mask')
+    server.cmd_call('loss', 'floss', 'ah', 'hd', 'fparams', 'batch', 'mask')
     futhark_logits = server.get_value('flogits')
     futhark_loss = server.get_value('floss')
 futhark_logits = futhark_logits[:,:-1]
