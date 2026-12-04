@@ -396,27 +396,6 @@ in (dwt, dwp, dwa, dba, dwqry, dbqry, dwkey, dbkey, dwval, dbval, dwo, dbo, dwm,
 
 module nn64 = nn f64
 
--- let sl : i64 = 1024
--- let ed : i64 = 768
--- let ah : i64 = 12
--- let hd : i64 = 64
--- let fd : i64 = 3072
--- let vo : i64 = 50257
-
--- let sl : i64 = 16
--- let ed : i64 = 16
--- let ah : i64 = 4
--- let hd : i64 = 4
--- let fd : i64 = 64
--- let vo : i64 = 27
-
--- let sl : i64 = 256
--- let ed : i64 = 256
--- let ah : i64 = 8
--- let hd : i64 = 32
--- let vo : i64 = 74
--- let fd : i64 = 4 * ed
-
 type params [sl] [ed] [fd] [vo] =
   {
   wt   : [vo][ed]f64,                    -- token embeddings
@@ -430,7 +409,7 @@ type params [sl] [ed] [fd] [vo] =
   wu   : [fd][ed]f64, bu   : [fd]f64,    -- MLP up-projection
   wd   : [ed][fd]f64, bd   : [ed]f64,    -- MLP down-projection
   wf   : [ed]f64    , bf   : [ed]f64,    -- final normalization
-  bc   : [vo]f64     -- output projection
+  bc   : [vo]f64                         -- output projection
   }
 
 entry to_params
