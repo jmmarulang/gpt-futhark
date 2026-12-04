@@ -28,8 +28,15 @@ print("Selected device:", device)
 # TOGGLE HYPERPARAMETERS
 # To play around with
 aot_compile = True # If true, torch model is compiled ahead of time
-batch_size = 5 # number of sequences per batch
-n_batch = 5 # number of batches
+batch_size = 2 # number of sequences per batch
+n_batch = 1 # number of batches
+
+# n_embd = 16 # width of the network (embedding dimension)
+# seq_size = 16  # maximum context length of the attention window
+# forward_dim = 4 * n_embd
+# n_head = 4      # number of attention heads
+# head_dim = 4   # dimension of each head
+# vocab_size = 27 # vocabulary size including the padding token
 
 n_embd = 256 # width of the network (embedding dimension)
 seq_size = 256  # maximum context length of the attention window
