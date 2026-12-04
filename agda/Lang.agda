@@ -686,7 +686,6 @@ module Primitives where
                 → E Γ (ari sl vo)
                 → E Γ $ ar $ (sl ⊗ vo)
     gpt-forwards {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
-      -- Let ws := pick (θ .wt) ids In
       Let x₀ := (⟨ θ .wp ⟩ ⊞ (pick (θ .wt) ids)) In
       Let x₁ := (m-rmsnorm {s = sl} ⟨ θ .wa ⟩ ⟨ θ .ba ⟩) x₀ In
       Let q  := (map {sl} (linear ⟨ θ .wqry ⟩ ⟨ θ .bqry ⟩)) x₁ In
@@ -740,8 +739,8 @@ module Primitives where
 
       -- Let losses := cross-entropy sc θ batch target In mean losses
 
-    AH = [ 4 ] ; HD = [ 4 ] ; SL = [ 16 ] ; FD = [ 64 ] ; SC = 2
-    VO = [ 27 ] ; BS = [ 1234 ] ; ED = [ 16 ]
+    AH = [ 12 ] ; HD = [ 64 ] ; SL = [ 1024 ] ; FD = [ 3072 ] ; SC = 2
+    VO = [ 50257 ] ; BS = [ 1234 ] ; ED = [ 768 ]
 
     PR : AH * HD ≈ ED
     PR = cons
