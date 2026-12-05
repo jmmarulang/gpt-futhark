@@ -193,46 +193,46 @@ module Extract where
   -- nodedup-pp : E Γ (ar s) → NamedEnv Γ → String
   -- nodedup-pp e ρ = nodedup-ee-fut ({- env-norm-lets $ -} grad e one zero-ee) ρ
 
-  -- module Pretty where
-  --   import PP
+  module Pretty where
+    import PP
 
-  --   named-ppenv : NamedEnv Γ → PP.FEnv Γ
-  --   named-ppenv ε = _
-  --   named-ppenv (ρ ▹ x) = named-ppenv ρ , x
+    named-ppenv : NamedEnv Γ → PP.FEnv Γ
+    named-ppenv ε = _
+    named-ppenv (ρ ▹ x) = named-ppenv ρ , x
 
-  --   pretty-env′ : Env Γ Δ → NamedEnv Γ → NamedEnv Δ → State ℕ String
-  --   pretty-env′ ε ρ ν = return ""
-  --   pretty-env′ (skip e) (ρ ▹ _) ν = pretty-env′ e ρ ν
-  --   pretty-env′ (e ▹ x) (ρ ▹ n) ν = do
-  --     r ← pretty-env′ e ρ ν
-  --     v ← PP.pp x (named-ppenv ν)
-  --     return $ printf "%s\n\nlet d%s = %s" r n v
+    pretty-env′ : Env Γ Δ → NamedEnv Γ → NamedEnv Δ → State ℕ String
+    pretty-env′ ε ρ ν = return ""
+    pretty-env′ (skip e) (ρ ▹ _) ν = pretty-env′ e ρ ν
+    pretty-env′ (e ▹ x) (ρ ▹ n) ν = do
+      r ← pretty-env′ e ρ ν
+      v ← PP.pp x (named-ppenv ν)
+      return $ printf "%s\n\nlet d%s = %s" r n v
 
-  --   pretty-ee′ : EE Γ Δ → NamedEnv Γ → NamedEnv Δ → State ℕ String
-  --   pretty-ee′ (env ρ) = pretty-env′ ρ
-  --   pretty-ee′ (let′ {s = s} x e) ρ ν = do
-  --     c ← get
-  --     modify suc
-  --     v ← PP.pp x (named-ppenv ν)
-  --     let n = proj₂ (runState fresh-var c) --fresh-var c
-  --     r ← pretty-ee′ e ρ (ν ▹ n)
-  --     return $ printf "let' %s = %s\n\n%s" n v r
+    pretty-ee′ : EE Γ Δ → NamedEnv Γ → NamedEnv Δ → State ℕ String
+    pretty-ee′ (env ρ) = pretty-env′ ρ
+    pretty-ee′ (let′ {s = s} x e) ρ ν = do
+      c ← get
+      modify suc
+      v ← PP.pp x (named-ppenv ν)
+      let n = proj₂ (runState fresh-var c) --fresh-var c
+      r ← pretty-ee′ e ρ (ν ▹ n)
+      return $ printf "let' %s = %s\n\n%s" n v r
 
-  --   pretty-ee : EE Γ Γ → NamedEnv Γ → String
-  --   pretty-ee e ρ =
-  --     let
-  --       ee = ee-OPT $ ee-dedup $ ee-OPT e
-  --       r  = runState (pretty-ee′ ee ρ ρ) 0
-  --     in proj₂ r
+    pretty-ee : EE Γ Γ → NamedEnv Γ → String
+    pretty-ee e ρ =
+      let
+        ee = ee-OPT $ ee-dedup $ ee-OPT e
+        r  = runState (pretty-ee′ ee ρ ρ) 0
+      in proj₂ r
 
-  --   ee-pretty : EE Γ Γ → NamedEnv Γ → String
-  --   ee-pretty e ρ = pretty-ee (ee-clean e) ρ
+    ee-pretty : EE Γ Γ → NamedEnv Γ → String
+    ee-pretty e ρ = pretty-ee (ee-clean e) ρ
 
-  --   pretty : E Γ (ar s) → NamedEnv Γ → String
-  --   pretty e ρ = ee-pretty ({- env-norm-lets $ -} grad (multiopt e OPT) 𝟙 zero-ee) ρ
+    pretty : E Γ (ar s) → NamedEnv Γ → String
+    pretty e ρ = ee-pretty ({- env-norm-lets $ -} vjp (multiopt e OPT) 𝟙 zero-ee) ρ
 
-  --   seed-pretty : E Γ (ar s) → E Γ (ar s) → NamedEnv Γ → String
-  --   seed-pretty e s ρ = ee-pretty ({- env-norm-lets $ -} grad e s zero-ee) ρ
+    seed-pretty : E Γ (ar s) → E Γ (ar s) → NamedEnv Γ → String
+    seed-pretty e s ρ = ee-pretty ({- env-norm-lets $ -} vjp e s zero-ee) ρ
 
   open Primitives
   open Microgpt
@@ -262,9 +262,9 @@ module Extract where
       ▹ "bd"
       ▹ "wf"
       ▹ "bf"
-      -- ▹ "wc"
       ▹ "bc"
-      ▹ "ids"
+      ▹ "tid"
+      ▹ "pid"
       ))) 0)
 
   gpt-loss-s : String
@@ -292,9 +292,9 @@ module Extract where
       ▹ "bd"
       ▹ "wf"
       ▹ "bf"
-      -- ▹ "wc"
       ▹ "bc"
-      ▹ "ids"
+      ▹ "tid"
+      ▹ "pid"
       ▹ "target"
       ))) 0)
 
@@ -324,34 +324,35 @@ module Extract where
       ▹ "bd"
       ▹ "wf"
       ▹ "bf"
-      -- ▹ "wc"
       ▹ "bc"
-      ▹ "ids"
+      ▹ "tid"
+      ▹ "pid"
       ▹ "target"
 
-  -- grad-gpt-loss-pp = Pretty.pretty gpt-loss-e
-  --   (ε
-  --     ▹ "wp"
-  --     ▹ "wa"
-  --     ▹ "ba"
-  --     ▹ "wqry"
-  --     ▹ "wkey"
-  --     ▹ "wval"
-  --     ▹ "wo"
-  --     ▹ "bqry"
-  --     ▹ "bkey"
-  --     ▹ "bval"
-  --     ▹ "bo"
-  --     ▹ "mask"
-  --     ▹ "wm"
-  --     ▹ "bm"
-  --     ▹ "wu"
-  --     ▹ "wd"
-  --     ▹ "bu"
-  --     ▹ "bd"
-  --     ▹ "wf"
-  --     ▹ "bf"
-  --     ▹ "wc"
-  --     ▹ "bc"
-  --     ▹ "ws"
-  --     ▹ "target")
+  grad-gpt-loss-pp = Pretty.pretty gpt-loss-e
+    (ε
+      ▹ "wt"
+      ▹ "wp"
+      ▹ "wa"
+      ▹ "ba"
+      ▹ "wqry"
+      ▹ "wkey"
+      ▹ "wval"
+      ▹ "wo"
+      ▹ "bqry"
+      ▹ "bkey"
+      ▹ "bval"
+      ▹ "bo"
+      ▹ "mask"
+      ▹ "wm"
+      ▹ "bm"
+      ▹ "wu"
+      ▹ "wd"
+      ▹ "bu"
+      ▹ "bd"
+      ▹ "wf"
+      ▹ "bf"
+      ▹ "bc"
+      ▹ "tid"
+      ▹ "pid"
+      ▹ "target")

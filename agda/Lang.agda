@@ -515,8 +515,7 @@ module Primitives where
     open import Data.List.Properties
 
     variable
-      ed : S
-      ah hd sl vo pr fd bs : S
+      ed ah hd sl ml vo pr fd bs : S
 
     Ks : ∀ {Γ} → E Γ $ ar [] → E Γ $ ar s
     Ks x = Imaps (λ _ → ⟨ x ⟩)
@@ -614,7 +613,7 @@ module Primitives where
     gelu : E Γ (ar s) → E Γ (ar s)
     gelu e = (e /ₙ 2) ⊠ (𝟙 ⊞ erf (e // √ 𝟚))
 
-    record GPTW (Γ : Ctx) (sl ed ah hd fd vo : S) : Set₁ where
+    record GPTW (Γ : Ctx) (ml sl ed ah hd fd vo : S) : Set₁ where
       constructor gptw
       field
         -- the embedding dimension matches the number of heads
@@ -622,7 +621,7 @@ module Primitives where
         -- token embedding table
         wt : E Γ $ ar $ vo ⊗ ed
         -- position embedding table
-        wp : E Γ $ ar $ sl ⊗ ed
+        wp : E Γ $ ar $ ml ⊗ ed
         -- attention normalization
         wa ba : E Γ $ ar $ ed
         -- weights for queries, keys, values and output projection
@@ -645,7 +644,7 @@ module Primitives where
         bc : E Γ $ ar $ vo
     open GPTW
 
-    wk-gptp : Prefix Γ Δ → GPTW Γ sl ed ah hd fd vo → GPTW Δ sl ed ah hd fd vo
+    wk-gptp : Prefix Γ Δ → GPTW Γ ml sl ed ah hd fd vo → GPTW Δ ml sl ed ah hd fd vo
     wk-gptp pr p = record
       {
         att-eq = p .att-eq
@@ -674,24 +673,25 @@ module Primitives where
       ; bc     = wk (fromPrefix pr) (p .bc)
       }
 
-    G-GPTW : Ctx → S → S → S → S → S → S → Set₁
-    G-GPTW Γ sl ed ah hd fd vo =
-      ∀ {Δ} → ⦃ Prefix Γ Δ ⦄ → GPTW Δ sl ed ah hd fd vo
+    G-GPTW : Ctx → S → S → S → S → S → S → S → Set₁
+    G-GPTW Γ ml sl ed ah hd fd vo =
+      ∀ {Δ} → ⦃ Prefix Γ Δ ⦄ → GPTW Δ ml sl ed ah hd fd vo
 
-    ⟨_⟩ʷ : GPTW Γ sl ed ah hd fd vo → G-GPTW Γ sl ed ah hd fd vo
+    ⟨_⟩ʷ : GPTW Γ ml sl ed ah hd fd vo → G-GPTW Γ ml sl ed ah hd fd vo
     ⟨_⟩ʷ p {Δ} ⦃ pf ⦄  = wk-gptp pf p
 
     gpt-forwards : ∀ {Γ} (sc : ℕ)
-                → GPTW Γ sl ed ah hd fd vo
+                → GPTW Γ ml sl ed ah hd fd vo
                 → E Γ (ari sl vo)
+                → E Γ (ari sl ml)
                 → E Γ $ ar $ (sl ⊗ vo)
-    gpt-forwards {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
-      Let x₀ := (⟨ θ .wp ⟩ ⊞ (pick (θ .wt) ids)) In
+    gpt-forwards {ml} {sl} {ed} {ah} {hd} {fd} {vo} sc θ tid pid =
+      Let x₀ := pick (θ .wp) pid ⊞ pick (θ .wt) tid In
       Let x₁ := (m-rmsnorm {s = sl} ⟨ θ .wa ⟩ ⟨ θ .ba ⟩) x₀ In
       Let q  := (map {sl} (linear ⟨ θ .wqry ⟩ ⟨ θ .bqry ⟩)) x₁ In
       Let k  := (map {sl} (linear ⟨ θ .wkey ⟩ ⟨ θ .bkey ⟩)) x₁ In
       Let v  := (map {sl} (linear ⟨ θ .wval ⟩ ⟨ θ .bval ⟩)) x₁ In
-      Let sattn := (zipwith₃ {ah} (attn {sl} sc ⟨ θ .mask ⟩))
+      Let sattn := zipwith₃ {ah} (attn {sl} sc ⟨ θ .mask ⟩)
         ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) q))
         ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) k))
         ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) v)) In
@@ -705,42 +705,74 @@ module Primitives where
       (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₆
 
     gpt-forward : ∀ {Γ} (sc : ℕ)
-                → GPTW Γ sl ed ah hd fd vo
+                → GPTW Γ ml sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
+                → E Γ (ari (bs ⊗ sl) ml)
                 → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
-    gpt-forward {bs = bs} sc θ batch =
-      Imap {bs} λ i → gpt-forwards sc ⟨ θ ⟩ʷ (sel ⟨ batch ⟩ i)
+    gpt-forward {bs = bs} sc θ tbatch pbatch =
+      Imap {bs} λ i →
+        gpt-forwards sc ⟨ θ ⟩ʷ (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i)
 
-    cross-entropy : ∀ {Γ} (sc : ℕ)
-                → GPTW Γ sl ed ah hd fd vo
-                → E Γ (ari (bs ⊗ sl) vo)
-                → E Γ (ari (bs ⊗ sl) vo)
-                → E Γ $ ar $ bs ⊗ sl
-    cross-entropy {sl} {bs = bs} sc θ batch target =
-      Let logits := gpt-forward sc θ batch In
-      Let x₀ := map {bs} (map {sl} λ x → ⊟ (ln $ softmax x)) logits In
-      zipwith {bs}
-        (λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) x₀ ⟨ target ⟩
+    surpisal : ∀ {Γ} → E Γ (ar $ s) → E Γ (ar $ s)
+    surpisal {sl} logits = ⊟ (ln $ softmax logits)
 
     gpt-loss : ∀ {Γ} (sc : ℕ)
-                → GPTW Γ sl ed ah hd fd vo
+                → GPTW Γ ml sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
-                → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
+                → E Γ (ari (bs ⊗ sl) ml)
+                → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar []
-    gpt-loss {sl} {bs = bs} sc θ batch target =
-      Let logits := gpt-forward {bs = bs} sc θ batch In
-      Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+    gpt-loss {ml} {sl} {bs = bs} sc θ tbatch pbatch target =
+      Let logits := gpt-forward {bs = bs} sc θ tbatch pbatch In
+      Let sur := map {bs} (map {sl} surpisal) logits In
+      Let l := zipwith {bs} (λ x y →
+        Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩ In
       scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
 
-      -- Let logits := gpt-forward {bs = bs} sc θ batch In
-      -- Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
-      -- Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
-      -- scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+    -- gpt-loss : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ ml sl ed ah hd fd vo
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ (ari (bs ⊗ sl) ml)
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ $ ar []
+    -- gpt-loss {ml} {sl} {bs = bs} sc θ tbatch pbatch target =
+    --   Let lo := gpt-forward sc θ tbatch pbatch In
+    --   Let pk := (zipwith {bs} (λ x y → Imaps λ i →
+    --     picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) lo ⟨ target ⟩) In
+    --   Let sur := map {bs} surpisal pk In
+    --   (mean $ sur)
 
-      -- Let losses := cross-entropy sc θ batch target In mean losses
+      -- Let logits := gpt-forward sc θ tbatch pbatch In
+      -- Let sur := map {bs} (map {sl} surpisal) logits In
+      -- Let losses := zipwith {bs} (
+      -- λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩ In
+      -- mean losses
 
-    AH = [ 11100 ] ; HD = [ 22200 ] ; SL = [ 33300 ] ; FD = [ 44400 ] ; SC = 2
-    VO = [ 55500 ] ; BS = [ 66600 ] ; ED = [ 246420000 ]
+      -- Let sur := map {bs} (map {sl} surpisal) logits In
+      -- (mean $ zipwith {bs} (λ x y → Imaps λ i →
+      --   picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩)
+
+      --   zipwith {bs}
+      --     (λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) x₀ ⟨ target ⟩
+      -- Let ce := cross-entropy sc θ tbatch pbatch target In mean ce
+
+    -- gpt-loss : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ sl ed ah hd fd vo
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
+    --             → E Γ $ ar []
+    -- gpt-loss {sl} {bs = bs} sc θ batch target =
+    --   Let logits := gpt-forward {bs = bs} sc θ batch In
+    --   Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+    --   scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+
+    -- ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
+    -- FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
+    -- ED = [ 1478520000 ]
+
+    ML = [ 16 ] ; SL = [ 15 ]; AH = [ 4 ]; HD = [ 4 ]
+    FD = [ 64 ]; VO = [ 27 ]; BS = [ 77700 ]; SC = 2 -- sqrt hd
+    ED = [ 16 ]
 
     PR : AH * HD ≈ ED
     PR = cons
@@ -748,7 +780,7 @@ module Primitives where
     gpt-forward-e : E _ _
     gpt-forward-e = Lcon (
                     ar (VO ⊗ ED) --wt
-                  ∷ ar (SL ⊗ ED) --wp
+                  ∷ ar (ML ⊗ ED) --wp
                   ∷ ar ED --wa
                   ∷ ar ED --ba
                   ∷ ar (ED ⊗ ED) --wqry
@@ -768,22 +800,22 @@ module Primitives where
                   ∷ ar ED --bd
                   ∷ ar ED --wf
                   ∷ ar ED --bf
-                  -- ∷ ar (VO ⊗ ED) --wc
                   ∷ ar VO --bc
-                  ∷ ari (BS ⊗ SL) VO --ids
+                  ∷ ari (BS ⊗ SL) VO --tids
+                  ∷ ari (BS ⊗ SL) ML --pids
                   ∷ []) (ar (BS ⊗ (SL ⊗ VO))) ε
                   λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-                    wu wd bu bd wf bf bc ids
+                    wu wd bu bd wf bf bc tid pid
                   → let
                       θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
                             bo mask wm bm wu bu wd bd wf bf wt bc
                     in
-                    gpt-forward {sl = SL} {vo = VO} {bs = BS} SC θ ids
+                    gpt-forward {sl = SL} {vo = VO} {bs = BS} SC θ tid pid
 
     gpt-loss-e : E _ _
     gpt-loss-e = Lcon (
                     ar (VO ⊗ ED) --wt
-                  ∷ ar (SL ⊗ ED) --wp
+                  ∷ ar (ML ⊗ ED) --wp
                   ∷ ar ED --wa
                   ∷ ar ED --ba
                   ∷ ar (ED ⊗ ED) --wqry
@@ -803,15 +835,150 @@ module Primitives where
                   ∷ ar ED --bd
                   ∷ ar ED --wf
                   ∷ ar ED --bf
-                  -- ∷ ar (VO ⊗ ED) --wc
                   ∷ ar VO --bc
-                  ∷ ari (BS ⊗ SL) VO --ids
-                  ∷ ar ((BS ⊗ SL) ⊗ VO) --target
+                  ∷ ari (BS ⊗ SL) VO --tid
+                  ∷ ari (BS ⊗ SL) ML --pid
+                  ∷ ari (BS ⊗ SL) VO --target
                   ∷ []) (ar []) ε
                   λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-                    wu wd bu bd wf bf bc ids target
+                    wu wd bu bd wf bf bc tid pid target
                   → let
                       θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
                             bo mask wm bm wu bu wd bd wf bf wt bc
                     in
-                    gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ ids target
+                    gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ tid pid target
+
+    -- gpt-forwards : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ sl ed ah hd fd vo
+    --             → E Γ (ari sl vo)
+    --             → E Γ $ ar $ (sl ⊗ vo)
+    -- gpt-forwards {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
+    --   Let x₀ := (⟨ θ .wp ⟩ ⊞ (pick (θ .wt) ids)) In
+    --   Let x₁ := (m-rmsnorm {s = sl} ⟨ θ .wa ⟩ ⟨ θ .ba ⟩) x₀ In
+    --   Let q  := (map {sl} (linear ⟨ θ .wqry ⟩ ⟨ θ .bqry ⟩)) x₁ In
+    --   Let k  := (map {sl} (linear ⟨ θ .wkey ⟩ ⟨ θ .bkey ⟩)) x₁ In
+    --   Let v  := (map {sl} (linear ⟨ θ .wval ⟩ ⟨ θ .bval ⟩)) x₁ In
+    --   Let sattn := (zipwith₃ {ah} (attn {sl} sc ⟨ θ .mask ⟩))
+    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) q))
+    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) k))
+    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) v)) In
+    --   Let attn := (map {sl} $ cat (θ .att-eq)) ((trₗ {ah} {sl}) sattn) In
+    --   Let x₂ := x₀ ⊞ ((map {sl} (linear ⟨ θ .wo ⟩ ⟨ θ .bo ⟩)) attn) In
+    --   Let x₃ := (m-rmsnorm {s = sl} ⟨ θ .wm ⟩ ⟨ θ .bm ⟩) x₂ In
+    --   Let x₄ := (map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃ In
+    --   Let rl := gelu x₄ In
+    --   Let x₅ := x₂ ⊞ ((map {sl} (linear ⟨ θ .wd ⟩ ⟨ θ .bd ⟩)) rl) In
+    --   Let x₆ := (m-rmsnorm {s = sl} ⟨ θ .wf ⟩ ⟨ θ .bf ⟩) x₅ In
+    --   (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₆
+
+    -- gpt-forward : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ sl ed ah hd fd vo
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
+    -- gpt-forward {bs = bs} sc θ batch =
+    --   Imap {bs} λ i → gpt-forwards sc ⟨ θ ⟩ʷ (sel ⟨ batch ⟩ i)
+
+    -- cross-entropy : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ sl ed ah hd fd vo
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ $ ar $ bs ⊗ sl
+    -- cross-entropy {sl} {bs = bs} sc θ batch target =
+    --   Let logits := gpt-forward sc θ batch In
+    --   Let x₀ := map {bs} (map {sl} λ x → ⊟ (ln $ softmax x)) logits In
+    --   zipwith {bs}
+    --     (λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) x₀ ⟨ target ⟩
+
+    -- gpt-loss : ∀ {Γ} (sc : ℕ)
+    --             → GPTW Γ sl ed ah hd fd vo
+    --             → E Γ (ari (bs ⊗ sl) vo)
+    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
+    --             → E Γ $ ar []
+    -- gpt-loss {sl} {bs = bs} sc θ batch target =
+    --   Let logits := gpt-forward {bs = bs} sc θ batch In
+    --   Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+    --   scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+
+    --   -- Let logits := gpt-forward {bs = bs} sc θ batch In
+    --   -- Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
+    --   -- Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
+    --   -- scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+
+    --   -- Let losses := cross-entropy sc θ batch target In mean losses
+
+    -- AH = [ 11100 ] ; HD = [ 22200 ] ; SL = [ 33300 ] ; FD = [ 44400 ] ; SC = 2
+    -- VO = [ 55500 ] ; BS = [ 66600 ] ; ED = [ 246420000 ]
+
+    -- PR : AH * HD ≈ ED
+    -- PR = cons
+
+    -- gpt-forward-e : E _ _
+    -- gpt-forward-e = Lcon (
+    --                 ar (VO ⊗ ED) --wt
+    --               ∷ ar (SL ⊗ ED) --wp
+    --               ∷ ar ED --wa
+    --               ∷ ar ED --ba
+    --               ∷ ar (ED ⊗ ED) --wqry
+    --               ∷ ar (ED ⊗ ED) --wkey
+    --               ∷ ar (ED ⊗ ED) --wval
+    --               ∷ ar (ED ⊗ ED) --wo
+    --               ∷ ar ED --bqry
+    --               ∷ ar ED --bkey
+    --               ∷ ar ED --bval
+    --               ∷ ar ED --bo
+    --               ∷ ar (SL ⊗ SL) --mask
+    --               ∷ ar ED --wm
+    --               ∷ ar ED --bm
+    --               ∷ ar (FD ⊗ ED) --wu
+    --               ∷ ar (ED ⊗ FD) --wd
+    --               ∷ ar FD --bu
+    --               ∷ ar ED --bd
+    --               ∷ ar ED --wf
+    --               ∷ ar ED --bf
+    --               -- ∷ ar (VO ⊗ ED) --wc
+    --               ∷ ar VO --bc
+    --               ∷ ari (BS ⊗ SL) VO --ids
+    --               ∷ []) (ar (BS ⊗ (SL ⊗ VO))) ε
+    --               λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
+    --                 wu wd bu bd wf bf bc ids
+    --               → let
+    --                   θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
+    --                         bo mask wm bm wu bu wd bd wf bf wt bc
+    --                 in
+    --                 gpt-forward {sl = SL} {vo = VO} {bs = BS} SC θ ids
+
+    -- gpt-loss-e : E _ _
+    -- gpt-loss-e = Lcon (
+    --                 ar (VO ⊗ ED) --wt
+    --               ∷ ar (SL ⊗ ED) --wp
+    --               ∷ ar ED --wa
+    --               ∷ ar ED --ba
+    --               ∷ ar (ED ⊗ ED) --wqry
+    --               ∷ ar (ED ⊗ ED) --wkey
+    --               ∷ ar (ED ⊗ ED) --wval
+    --               ∷ ar (ED ⊗ ED) --wo
+    --               ∷ ar ED --bqry
+    --               ∷ ar ED --bkey
+    --               ∷ ar ED --bval
+    --               ∷ ar ED --bo
+    --               ∷ ar (SL ⊗ SL) --mask
+    --               ∷ ar ED --wm
+    --               ∷ ar ED --bm
+    --               ∷ ar (FD ⊗ ED) --wu
+    --               ∷ ar (ED ⊗ FD) --wd
+    --               ∷ ar FD --bu
+    --               ∷ ar ED --bd
+    --               ∷ ar ED --wf
+    --               ∷ ar ED --bf
+    --               -- ∷ ar (VO ⊗ ED) --wc
+    --               ∷ ar VO --bc
+    --               ∷ ari (BS ⊗ SL) VO --ids
+    --               ∷ ar ((BS ⊗ SL) ⊗ VO) --target
+    --               ∷ []) (ar []) ε
+    --               λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
+    --                 wu wd bu bd wf bf bc ids target
+    --               → let
+    --                   θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
+    --                         bo mask wm bm wu bu wd bd wf bf wt bc
+    --                 in
+    --                 gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ ids target

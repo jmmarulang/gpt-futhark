@@ -112,6 +112,6 @@ class GPT(nn.Module):
         logits_flat = logits.view(B*T, C)
         targets = targets.reshape(B*T)
         losses = F.cross_entropy(logits_flat, targets, reduction='none')
-        loss = torch.sum(losses)/(B * self.seq_size)
+        loss = torch.sum(losses)/(B * T)
 
         return logits, loss
