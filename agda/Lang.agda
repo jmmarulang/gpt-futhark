@@ -716,6 +716,17 @@ module Primitives where
     surpisal : ∀ {Γ} → E Γ (ar $ s) → E Γ (ar $ s)
     surpisal {sl} logits = ⊟ (ln $ softmax logits)
 
+    log-prob : ∀ {Γ} (sc : ℕ)
+                → GPTW Γ ml sl ed ah hd fd vo
+                → E Γ (ari sl vo)
+                → E Γ (ari sl ml)
+                → E Γ (ari sl vo)
+                → E Γ $ ar sl
+    log-prob {ml} {sl} sc θ tbatch pbatch target =
+      Let logits := gpt-forwards sc θ tbatch pbatch In
+      Let sur := (map {sl} surpisal) logits In
+      (Imaps λ i → picks (sel sur i) (sels ⟨ target ⟩ i))
+
     gpt-loss : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ ml sl ed ah hd fd vo
                 → E Γ (ari (bs ⊗ sl) vo)
@@ -723,48 +734,9 @@ module Primitives where
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar []
     gpt-loss {ml} {sl} {bs = bs} sc θ tbatch pbatch target =
-      Let logits := gpt-forward {bs = bs} sc θ tbatch pbatch In
-      Let sur := map {bs} (map {sl} surpisal) logits In
-      Let l := zipwith {bs} (λ x y →
-        Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩ In
-      scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
-
-    -- gpt-loss : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ ml sl ed ah hd fd vo
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ (ari (bs ⊗ sl) ml)
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ $ ar []
-    -- gpt-loss {ml} {sl} {bs = bs} sc θ tbatch pbatch target =
-    --   Let lo := gpt-forward sc θ tbatch pbatch In
-    --   Let pk := (zipwith {bs} (λ x y → Imaps λ i →
-    --     picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) lo ⟨ target ⟩) In
-    --   Let sur := map {bs} surpisal pk In
-    --   (mean $ sur)
-
-      -- Let logits := gpt-forward sc θ tbatch pbatch In
-      -- Let sur := map {bs} (map {sl} surpisal) logits In
-      -- Let losses := zipwith {bs} (
-      -- λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩ In
-      -- mean losses
-
-      -- Let sur := map {bs} (map {sl} surpisal) logits In
-      -- (mean $ zipwith {bs} (λ x y → Imaps λ i →
-      --   picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) sur ⟨ target ⟩)
-
-      --   zipwith {bs}
-      --     (λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) x₀ ⟨ target ⟩
-      -- Let ce := cross-entropy sc θ tbatch pbatch target In mean ce
-
-    -- gpt-loss : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ sl ed ah hd fd vo
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
-    --             → E Γ $ ar []
-    -- gpt-loss {sl} {bs = bs} sc θ batch target =
-    --   Let logits := gpt-forward {bs = bs} sc θ batch In
-    --   Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
-    --   scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
+      Let lp := Imap {bs} (λ i → log-prob sc ⟨ θ ⟩ʷ
+        (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i)) In
+      mean lp
 
     -- ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
     -- FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
