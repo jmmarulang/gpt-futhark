@@ -51,7 +51,7 @@ module Extract where
 
   open import LangEq
 
-  import PP
+  -- import PP
 
   instance
     _ = monad
@@ -75,6 +75,15 @@ module Extract where
   ee-opt : EE Γ Δ → EE Γ Δ
   ee-opt (env ρ) = env (env-opt ρ)
   ee-opt (let′ x ρ) = let′ (multiopt x OPT) (ee-opt ρ)
+
+  -- env-count-zbs : Env Γ Δ → ℕ
+  -- env-count-zbs ε = 0
+  -- env-count-zbs (skip ρ) = env-count-zbs ρ
+  -- env-count-zbs (ρ ▹ x) = env-count-zbs ρ + count-zb x
+
+  ee-count-zb : EE Γ Δ → ℕ
+  ee-count-zb (env x) = 0
+  ee-count-zb (let′ x ρ) = count-zb x
 
   env-count-uses : Env Γ Δ → is ∈ Δ → ℕ
   env-count-uses ε v = 0
@@ -101,14 +110,17 @@ module Extract where
 
   ee-inline : EE Γ Δ → EE Γ Δ
   ee-inline (env x) = env (env-norm-lets x)
-  ee-inline (let′ e ρ) with δ ← ee-inline ρ | ee-count-uses δ v₀ | ee-count-sels δ v₀ | e
-  ... | 0 | _ | _ = ee-sub δ (sub-id ▹ inline e) -- does nothing?
-  ... | _ | _ | var b = ee-sub δ (sub-id ▹ var b)
-  ... | _ | _ | 𝟘 = ee-sub δ (sub-id ▹ 𝟘)
-  ... | _ | _ | 𝟙 = ee-sub δ (sub-id ▹ 𝟙)
-  ... | 1 | 1 | _ = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 1 | 0 | _ = ee-sub δ (sub-id ▹ inline e)
-  ... | _ | _ | _ = let′ (inline e) δ
+  ee-inline (let′ e ρ) with δ ← ee-inline ρ | ee-count-uses δ v₀ | ee-count-sels δ v₀ | count-zb e | e
+  ... | 0 | b | c | e = ee-sub δ (sub-id ▹ inline e) -- does nothing?
+  ... | a | b | c | var x = ee-sub δ (sub-id ▹ var x)
+  ... | a | b | c | 𝟘 = ee-sub δ (sub-id ▹ 𝟘)
+  ... | a | b | c | 𝟙 = ee-sub δ (sub-id ▹ 𝟙)
+  ... | 1 | 1 | c | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 1 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 2 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 3 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 4 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | a | b | c | e = let′ (inline e) δ
 
   env-replace : Env Γ Δ → (a b : E Δ is) → Env Γ Δ
   env-replace ε a b = ε
@@ -154,10 +166,9 @@ module Extract where
     ε : NamedEnv ε
     _▹_ : NamedEnv Γ → String → NamedEnv (Γ ▹ is)
 
-  from-named : NamedEnv Γ → FEnv Γ
+  from-named : NamedEnv Γ → Futᶜ Γ
   from-named ε = _
-  from-named (_▹_ {is = ix s} ρ x) = from-named ρ , index (fresh-ix-named s x) --fresh-ix x
-  from-named (_▹_ {is = ar s} ρ x) = from-named ρ , plain (mkar x) --mkar x
+  from-named {Γ ▹ ar′ s B} (ρ ▹ x) = (from-named ρ) , full (mkar x)
 
   -- Show chain using SemFuthark
   env-fut′ : Env Γ Δ → NamedEnv Γ → NamedEnv Δ → State ℕ String
@@ -185,14 +196,11 @@ module Extract where
   ee-fut : EE Γ Γ → NamedEnv Γ → String
   ee-fut e ρ = proj₂ $ runState (ee-fut′ (ee-clean e) ρ ρ) 0
 
-  -- nodedup-ee-fut : EE Γ Γ → NamedEnv Γ → String
-  -- nodedup-ee-fut e ρ = proj₂ $ runState (ee-fut′ (ee-opt $ ee-opt e) ρ ρ) 0
-
   -- This is the "entry point" that computes derivatives
   -- and generates the Futhark code for the variable names
   -- passed through NamedEnv
   pp : E Γ (ar s) → NamedEnv Γ → String
-  pp e ρ = ee-fut ({- env-norm-lets $ -} grad e 𝟙 zero-ee) ρ
+  pp e ρ = ee-fut ({- env-norm-lets $ -} vjp e 𝟙 zero-ee) ρ
 
   -- nodedup-pp : E Γ (ar s) → NamedEnv Γ → String
   -- nodedup-pp e ρ = nodedup-ee-fut ({- env-norm-lets $ -} grad e one zero-ee) ρ
@@ -233,39 +241,130 @@ module Extract where
     ee-pretty e ρ = pretty-ee (ee-clean e) ρ
 
     pretty : E Γ (ar s) → NamedEnv Γ → String
-    pretty e ρ = ee-pretty ({- env-norm-lets $ -} grad (multiopt e OPT) 𝟙 zero-ee) ρ
+    pretty e ρ = ee-pretty ({- env-norm-lets $ -} vjp (multiopt e OPT) 𝟙 zero-ee) ρ
 
     seed-pretty : E Γ (ar s) → E Γ (ar s) → NamedEnv Γ → String
-    seed-pretty e s ρ = ee-pretty ({- env-norm-lets $ -} grad e s zero-ee) ρ
+    seed-pretty e s ρ = ee-pretty ({- env-norm-lets $ -} vjp e s zero-ee) ρ
 
   open Primitives
   open Microgpt
 
-  bgpt-forward-s : String
-  bgpt-forward-s = proj₂ (runState (to-str ( multiopt bgpt-forward-e OPT)
+  gpt-forward-s : String
+  gpt-forward-s = proj₂ (runState (to-str ( multiopt gpt-forward-e OPT)
     (from-named
-      (ε ▹ "wp" ▹ "wkey" ▹ "wqry" ▹ "wval" ▹ "wo"
-         ▹ "mask" ▹ "wu" ▹ "wd" ▹ "wc" ▹ "ws"))) 0)
+      (ε
+      ▹ "wt"
+      ▹ "wp"
+      ▹ "wa"
+      ▹ "ba"
+      ▹ "wqry"
+      ▹ "wkey"
+      ▹ "wval"
+      ▹ "wo"
+      ▹ "bqry"
+      ▹ "bkey"
+      ▹ "bval"
+      ▹ "bo"
+      ▹ "mask"
+      ▹ "wm"
+      ▹ "bm"
+      ▹ "wu"
+      ▹ "wd"
+      ▹ "bu"
+      ▹ "bd"
+      ▹ "wf"
+      ▹ "bf"
+      ▹ "bc"
+      ▹ "tid"
+      ▹ "pid"
+      ))) 0)
 
-  bgpt-loss-s : String
-  bgpt-loss-s = proj₂ (runState (to-str ( multiopt bgpt-loss-e OPT)
+  gpt-loss-s : String
+  gpt-loss-s = proj₂ (runState (to-str ( multiopt gpt-loss-e OPT)
     (from-named
-      (ε ▹ "wp" ▹ "wkey" ▹ "wqry" ▹ "wval" ▹ "wo"
-         ▹ "mask" ▹ "wu" ▹ "wd" ▹ "wc" ▹ "ws" ▹ "target"))) 0)
+      (ε
+      ▹ "wt"
+      ▹ "wp"
+      ▹ "wa"
+      ▹ "ba"
+      ▹ "wqry"
+      ▹ "wkey"
+      ▹ "wval"
+      ▹ "wo"
+      ▹ "bqry"
+      ▹ "bkey"
+      ▹ "bval"
+      ▹ "bo"
+      ▹ "mask"
+      ▹ "wm"
+      ▹ "bm"
+      ▹ "wu"
+      ▹ "wd"
+      ▹ "bu"
+      ▹ "bd"
+      ▹ "wf"
+      ▹ "bf"
+      ▹ "bc"
+      ▹ "tid"
+      ▹ "pid"
+      ▹ "target"
+      ))) 0)
 
-  grad-bgpt-loss-e = ee-OPT $ ee-dedup $ ee-OPT (grad bgpt-loss-e 𝟙 zero-ee)
+  grad-gpt-loss-e = ee-OPT $ ee-dedup $ ee-OPT (vjp gpt-loss-e 𝟙 zero-ee)
 
-  grad-bgpt-loss-s : String
-  grad-bgpt-loss-s = pp bgpt-loss-e
-    (ε ▹ "wp" ▹ "wkey" ▹ "wqry" ▹ "wval" ▹ "wo"
-         ▹ "mask" ▹ "wu" ▹ "wd" ▹ "wc" ▹ "ws" ▹ "target")
+  grad-gpt-loss-s : String
+  grad-gpt-loss-s = pp gpt-loss-e $
+      ε
+      ▹ "wt"
+      ▹ "wp"
+      ▹ "wa"
+      ▹ "ba"
+      ▹ "wqry"
+      ▹ "wkey"
+      ▹ "wval"
+      ▹ "wo"
+      ▹ "bqry"
+      ▹ "bkey"
+      ▹ "bval"
+      ▹ "bo"
+      ▹ "mask"
+      ▹ "wm"
+      ▹ "bm"
+      ▹ "wu"
+      ▹ "wd"
+      ▹ "bu"
+      ▹ "bd"
+      ▹ "wf"
+      ▹ "bf"
+      ▹ "bc"
+      ▹ "tid"
+      ▹ "pid"
+      ▹ "target"
 
-  grad-bgpt-loss-pp = Pretty.pretty bgpt-loss-e
-    (ε ▹ "wp" ▹ "wkey" ▹ "wqry" ▹ "wval" ▹ "wo"
-         ▹ "mask" ▹ "wu" ▹ "wd" ▹ "wc" ▹ "ws" ▹ "target")
-
-  test : E _ _
-  test = Lcon (ar ((AH ⊗ (SL ⊗ HD))) ∷ []) (ar (SL)) ε
-    λ x → Imap {SL} λ k → Sum {AH} λ i → Sum {HD} λ j → sels (sel (sel x i) k) j
-
-  grad-test-pp = Pretty.pretty test (ε ▹ "x")
+  grad-gpt-loss-pp = Pretty.pretty gpt-loss-e
+    (ε
+      ▹ "wt"
+      ▹ "wp"
+      ▹ "wa"
+      ▹ "ba"
+      ▹ "wqry"
+      ▹ "wkey"
+      ▹ "wval"
+      ▹ "wo"
+      ▹ "bqry"
+      ▹ "bkey"
+      ▹ "bval"
+      ▹ "bo"
+      ▹ "mask"
+      ▹ "wm"
+      ▹ "bm"
+      ▹ "wu"
+      ▹ "wd"
+      ▹ "bu"
+      ▹ "bd"
+      ▹ "wf"
+      ▹ "bf"
+      ▹ "bc"
+      ▹ "tid"
+      ▹ "pid"
+      ▹ "target")
