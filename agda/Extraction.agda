@@ -76,6 +76,15 @@ module Extract where
   ee-opt (env ρ) = env (env-opt ρ)
   ee-opt (let′ x ρ) = let′ (multiopt x OPT) (ee-opt ρ)
 
+  -- env-count-zbs : Env Γ Δ → ℕ
+  -- env-count-zbs ε = 0
+  -- env-count-zbs (skip ρ) = env-count-zbs ρ
+  -- env-count-zbs (ρ ▹ x) = env-count-zbs ρ + count-zb x
+
+  ee-count-zb : EE Γ Δ → ℕ
+  ee-count-zb (env x) = 0
+  ee-count-zb (let′ x ρ) = count-zb x
+
   env-count-uses : Env Γ Δ → is ∈ Δ → ℕ
   env-count-uses ε v = 0
   env-count-uses (skip ρ) v = env-count-uses ρ v
@@ -101,14 +110,17 @@ module Extract where
 
   ee-inline : EE Γ Δ → EE Γ Δ
   ee-inline (env x) = env (env-norm-lets x)
-  ee-inline (let′ e ρ) with δ ← ee-inline ρ | ee-count-uses δ v₀ | ee-count-sels δ v₀ | e
-  ... | 0 | _ | _ = ee-sub δ (sub-id ▹ inline e) -- does nothing?
-  ... | _ | _ | var b = ee-sub δ (sub-id ▹ var b)
-  ... | _ | _ | 𝟘 = ee-sub δ (sub-id ▹ 𝟘)
-  ... | _ | _ | 𝟙 = ee-sub δ (sub-id ▹ 𝟙)
-  ... | 1 | 1 | _ = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 1 | 0 | _ = ee-sub δ (sub-id ▹ inline e)
-  ... | _ | _ | _ = let′ (inline e) δ
+  ee-inline (let′ e ρ) with δ ← ee-inline ρ | ee-count-uses δ v₀ | ee-count-sels δ v₀ | count-zb e | e
+  ... | 0 | b | c | e = ee-sub δ (sub-id ▹ inline e) -- does nothing?
+  ... | a | b | c | var x = ee-sub δ (sub-id ▹ var x)
+  ... | a | b | c | 𝟘 = ee-sub δ (sub-id ▹ 𝟘)
+  ... | a | b | c | 𝟙 = ee-sub δ (sub-id ▹ 𝟙)
+  ... | 1 | 1 | c | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 1 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 2 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 3 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  -- ... | 4 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | a | b | c | e = let′ (inline e) δ
 
   env-replace : Env Γ Δ → (a b : E Δ is) → Env Γ Δ
   env-replace ε a b = ε

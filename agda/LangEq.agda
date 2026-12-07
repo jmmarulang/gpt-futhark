@@ -268,6 +268,19 @@ module _ where
   open import Data.Nat using (ℕ; zero; suc; _+_)
   open WkSub hiding (_∙ˢ_)
 
+  count-uses : E Γ is → ip ∈ Γ → ℕ
+  count-uses (var x) v with eq? x v
+  ... | veq = 1
+  ... | _ = 0
+  count-uses (kop x) v = 0
+  count-uses (uop x e) v = count-uses e v
+  count-uses (bop x e e₁) v = (count-uses e v) + (count-uses e₁ v)
+  count-uses (mop x e) v = count-uses e (there v)
+  count-uses (sop x e e₁) v = count-uses e v + count-uses e₁ v
+  count-uses (zero-but e e₁ e₂) v =
+    count-uses e v + count-uses e₁ v + count-uses e₂ v
+  count-uses (let′ e e₁) v = count-uses e v + count-uses e₁ (there v)
+
   count-sels : E Γ is → ip ∈ Γ → ℕ
   count-sels (sels (var w) e₁) v with eq? w v
   ... | veq = 1
@@ -280,6 +293,16 @@ module _ where
   count-sels (mop x e) v = count-sels e (there v)
   count-sels (zero-but e e₁ e₂) v = count-sels e₂ v
   count-sels (let′ e e₁) v = count-sels e v + count-sels e₁ (there v)
+
+  count-zb : E Γ is → ℕ
+  count-zb (var x) = 0
+  count-zb (kop x) = 0
+  count-zb (uop x e) = count-zb e
+  count-zb (bop x e e₁) = (count-zb e) + (count-zb e₁)
+  count-zb (mop x e) = count-zb e
+  count-zb (sop x e e₁) = (count-zb e) + (count-zb e₁)
+  count-zb (zero-but e e₁ e₂) = 1 + (count-zb e) + (count-zb e₁) + (count-zb e₂)
+  count-zb (let′ e e₁) = (count-zb e) + (count-zb e₁)
 
   inline : E Γ is → E Γ is
   inline e = norm-lets (inline' e) where

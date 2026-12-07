@@ -28,22 +28,20 @@ print("Selected device:", device)
 # TOGGLE HYPERPARAMETERS
 # To play around with
 aot_compile = True # If true, torch model is compiled ahead of time
-batch_size = 50 # number of sequences per batch
-n_batch = 100 # number of batches
+batch_size = 5 # number of sequences per batch
+n_batch = 5 # number of batches
 
-n_embd = 16 # width of the network (embedding dimension)
-seq_size = 16  # maximum context length of the attention window
-forward_dim = 4 * n_embd
-n_head = 4      # number of attention heads
-vocab_size = 27 # vocabulary size including the padding token
-
-# n_embd = 256 # width of the network (embedding dimension)
-# seq_size = 256  # maximum context length of the attention window
+# n_embd = 16 # width of the network (embedding dimension)
+# seq_size = 16  # maximum context length of the attention window
 # forward_dim = 4 * n_embd
-# n_head = 8      # number of attention heads
-# vocab_size = 74 # vocabulary size including the padding token
+# n_head = 4      # number of attention heads
+# vocab_size = 27 # vocabulary size including the padding token
 
-assert n_embd % n_head == 0
+n_embd = 256 # width of the network (embedding dimension)
+seq_size = 256  # maximum context length of the attention window
+forward_dim = 4 * n_embd
+n_head = 8      # number of attention heads
+vocab_size = 74 # vocabulary size including the padding token
 
 # -------------------------------------
 # FIXED HYPERPARAMETERS
@@ -60,6 +58,8 @@ big_num = np.array(big_num, dtype=fdtype)
 learning_rate = 0.01
 betas = (0.85, 0.99)
 eps = 1e-8
+
+assert n_embd % n_head == 0
 
 print("number of processed documents", n_seq)
 print("batch size", batch_size)

@@ -385,18 +385,6 @@ module WkSub where
   norm-lets (let′ e e₁) =
     maybe id (let′ (norm-lets e) (norm-lets e₁)) (stren (norm-lets e₁) v₀)
 
-  count-uses : E Γ is → ip ∈ Γ → ℕ
-  count-uses (var x) v with eq? x v
-  ... | veq = 1
-  ... | _ = 0
-  count-uses (kop x) v = 0
-  count-uses (uop x e) v = count-uses e v
-  count-uses (bop x e e₁) v = (count-uses e v) + (count-uses e₁ v)
-  count-uses (mop x e) v = count-uses e (there v)
-  count-uses (sop x e e₁) v = count-uses e v + count-uses e₁ v
-  count-uses (zero-but e e₁ e₂) v =
-    count-uses e v + count-uses e₁ v + count-uses e₂ v
-  count-uses (let′ e e₁) v = count-uses e v + count-uses e₁ (there v)
 
 module Syntax where
   open import Data.List as L using (List; []; _∷_)
@@ -725,7 +713,7 @@ module Primitives where
     log-prob {ml} {sl} sc θ tbatch pbatch target =
       Let logits := gpt-forwards sc θ tbatch pbatch In
       Let sur := (map {sl} surpisal) logits In
-      (Imaps λ i → picks (sel sur i) (sels ⟨ target ⟩ i))
+      (Imaps λ i → picks {p = []} (sel sur i) (sels ⟨ target ⟩ i))
 
     gpt-loss : ∀ {Γ} (sc : ℕ)
                 → GPTW Γ ml sl ed ah hd fd vo
@@ -734,17 +722,35 @@ module Primitives where
                 → E Γ (ari (bs ⊗ sl) vo)
                 → E Γ $ ar []
     gpt-loss {ml} {sl} {bs = bs} sc θ tbatch pbatch target =
-      Let lp := Imap {bs} (λ i → log-prob sc ⟨ θ ⟩ʷ
-        (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i)) In
-      mean lp
+      -- Let t := (Sum {bs} λ i → Sum {sl} λ j → sels (sel (Imap {bs} (λ i →
+      --   log-prob sc ⟨ θ ⟩ʷ
+      --     (sel ⟨ tbatch ⟩ i)
+      --     (sel ⟨ pbatch ⟩ i)
+      --     (sel ⟨ target ⟩ i))) i) j) In (t /ₙ len (bs ⊗ sl))
 
-    -- ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
-    -- FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
-    -- ED = [ 1478520000 ]
+      Let lp := Imap {bs} (λ i → log-prob sc ⟨ θ ⟩ʷ (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i)) In
+        ((Sum {bs} λ i → Sum {sl} λ j → sels (sel lp i) j) /ₙ len (bs ⊗ sl))
 
-    ML = [ 16 ] ; SL = [ 15 ]; AH = [ 4 ]; HD = [ 4 ]
-    FD = [ 64 ]; VO = [ 27 ]; BS = [ 77700 ]; SC = 2 -- sqrt hd
-    ED = [ 16 ]
+      -- (Sum {bs} λ i → Sum {sl} λ j →
+      --   sels (log-prob sc ⟨ θ ⟩ʷ
+      --     (sel ⟨ tbatch ⟩ i)
+      --     (sel ⟨ pbatch ⟩ i)
+      --     (sel ⟨ target ⟩ i)) j) /ₙ len (bs ⊗ sl)
+
+      -- mean {bs ⊗ sl} $ Imap {bs} (λ i → log-prob sc ⟨ θ ⟩ʷ
+      --   (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i))
+
+      -- Let lp := Imap {bs} (λ i → log-prob sc ⟨ θ ⟩ʷ
+      --   (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i)) In
+      -- mean lp
+
+    ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
+    FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
+    ED = [ 1478520000 ]
+
+    -- ML = [ 16 ] ; SL = [ 15 ]; AH = [ 4 ]; HD = [ 4 ]
+    -- FD = [ 64 ]; VO = [ 27 ]; BS = [ 77700 ]; SC = 2 -- sqrt hd
+    -- ED = [ 16 ]
 
     PR : AH * HD ≈ ED
     PR = cons

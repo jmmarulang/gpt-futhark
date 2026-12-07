@@ -91,10 +91,10 @@ module _ where
     iv ← fresh-var
     a ← ppx 0 e (ρ , iv)
     return (pars (does (p >? precImap)) (printf "imaps (%s) λ %s → %s" (shape-args s) iv a))
-  ppx p (sels e e₁) ρ = do
+  ppx p (sels {s = s} e e₁) ρ = do
     a ← ppx (1 + precApp) e ρ
     i ← ppx (1 + precApp) e₁ ρ
-    return (pars (does (p >? precApp)) $ printf "sels %s %s" a i)
+    return (pars (does (p >? precApp)) $ printf "sels (%s) %s %s" (shape-args s) a i)
   ppx p (imap′ e) ρ = do
     iv ← fresh-var
     a ← ppx 0 e (ρ , iv)
