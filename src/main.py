@@ -31,17 +31,26 @@ aot_compile = True # If true, torch model is compiled ahead of time
 batch_size = 50 # number of sequences per batch
 n_batch = 100 # number of batches
 
+# Microgpt
 n_embd = 16 # width of the network (embedding dimension)
 seq_size = 16  # maximum context length of the attention window
 forward_dim = 4 * n_embd
 n_head = 4      # number of attention heads
 vocab_size = 27 # vocabulary size including the padding token
 
+# Tiny gpt2
 # n_embd = 256 # width of the network (embedding dimension)
 # seq_size = 256  # maximum context length of the attention window
 # forward_dim = 4 * n_embd
 # n_head = 8      # number of attention heads
 # vocab_size = 74 # vocabulary size including the padding token
+
+# # Small gpt2
+# n_embd = 768 # width of the network (embedding dimension)
+# seq_size = 1024  # maximum context length of the attention window
+# forward_dim = 4 * n_embd
+# n_head = 12      # number of attention heads
+# vocab_size = 50257 # vocabulary size including the padding token
 
 # -------------------------------------
 # FIXED HYPERPARAMETERS
