@@ -12,5 +12,6 @@ src/input.txt
 src/pdwdic.txt
 src/fwdic.txt
 src/futhark/*.c
+src/futhark/gpt
 src/*/microgpt
 src/*/__pycache__
