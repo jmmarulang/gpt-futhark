@@ -563,8 +563,6 @@ def adam_opt [ml] [ed] [fd] [vo] (p : params [ml] [ed] [fd] [vo]) (mp : params [
     adam_opt2 p.wd mp.wd vp.wd dp.wd step lt_r
   let (bd, mbd, vbd) =
     adam_opt1 p.bd mp.bd vp.bd dp.bd step lt_r
-  -- let (wc, mwc, vwc) =
-  --   adam_opt2 p.wc mp.wc vp.wc dp.wc step lt_r
 
   let (wf, mwf, vwf) =
     adam_opt1 p.wf mp.wf vp.wf dp.wf step lt_r
