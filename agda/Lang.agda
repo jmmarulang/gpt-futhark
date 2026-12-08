@@ -744,13 +744,13 @@ module Primitives where
       --   (sel ⟨ tbatch ⟩ i) (sel ⟨ pbatch ⟩ i) (sel ⟨ target ⟩ i)) In
       -- mean lp
 
-    ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
-    FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
-    ED = [ 1478520000 ]
+    -- ML = [ 11100 ] ; SL = [ 22200 ]; AH = [ 33300 ]; HD = [ 44400 ]
+    -- FD = [ 55500 ]; VO = [ 66600 ]; BS = [ 77700 ]; SC = 88800 -- sqrt hd
+    -- ED = [ 1478520000 ]
 
-    -- ML = [ 16 ] ; SL = [ 15 ]; AH = [ 4 ]; HD = [ 4 ]
-    -- FD = [ 64 ]; VO = [ 27 ]; BS = [ 77700 ]; SC = 2 -- sqrt hd
-    -- ED = [ 16 ]
+    ML = [ 16 ] ; SL = [ 15 ]; AH = [ 4 ]; HD = [ 4 ]
+    FD = [ 64 ]; VO = [ 27 ]; BS = [ 77700 ]; SC = 2 -- sqrt hd
+    ED = [ 16 ]
 
     PR : AH * HD ≈ ED
     PR = cons

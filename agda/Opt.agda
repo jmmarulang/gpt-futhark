@@ -183,7 +183,7 @@ module Opt (r : Real) (rp : RealProp r) where
       , λ ρ i → ap (ρ , λ _ → i) []
         -- ap (ρ , i) []
   -- imap
-    ... | imapₒ {s = s} {p = p} refl | e@(let′ {r} a b) , ap = go where
+    ... | imapₒ {s = s} {p = p} refl | u@(let′ {r} a b) , ap = go where
       go : _
       go with (stren-∃ a v₀)
       ... | just (c , eq) = let′ c (imap (sub b sub-swap))
@@ -203,7 +203,7 @@ module Opt (r : Real) (rp : RealProp r) where
                 (reflᶜ ▹ (λ _ → refl) ▹ λ l → eval-wk (skip ⊆-eq) c (ρ , λ _ → j) l) k
             ∙ eval-cong b (reflᶜ ▹ reflᵃ ▹ eval-cong c wk-env-id) k
             ))
-      ... | nothing = imap e
+      ... | nothing = imap u
         , λ ρ i → ap (ρ , λ _ → splitP i .proj₁) (splitP i .proj₂)
     -- ... | imapₒ refl | ⊟ a , ap = (⊟ (imap a)) , ?
     -- default
@@ -258,13 +258,7 @@ module Opt (r : Real) (rp : RealProp r) where
         ∙ sum-cong _+_ (fromℕ 0) {λ j → eval e (ρ , λ _ → j) i} (λ j → ap (ρ , λ _ → j) i)
         ∙ sym (sum-inv _+_ (fromℕ 0)
             {λ j → Ar.zipWith _*_ (eval a (ρ , λ _ → j)) (eval b (ρ , λ _ → j))} i)
-    -- ... | sumₒ {s = s} refl | ⊟ a , ap = ⊟ (La.sum a)
-    --   , λ ρ i →
-    --     sum-inv _+_ (fromℕ 0) {λ j → eval e (ρ , λ _ → j)} i
-    --     ∙ sum-cong _+_ (fromℕ 0) (λ j → ap (ρ , λ _ → j) i)
-    --     ∙ sum-linear-out {b = λ z → eval a (ρ , λ _ → z) i} {f = -_} (fromℕ 0)
-    --       +-neutˡ (sym (minus-idʳ)) (sym minus-+-push)
-    --     ∙ cong -_ (sym (sum-inv _+_ (fromℕ 0) {a = λ j → eval a (ρ , λ _ → j)} i))
+    
 
     ... | sumₒ {s = s} refl | let′ {s = q} a b , ap = let′ (imap a) (La.sum {s = s} $ sub b $
       skeep (sdrop sub-id) ▹ sel (var v₁) (var v₀))
@@ -390,7 +384,10 @@ module Opt (r : Real) (rp : RealProp r) where
     ... | sumₒ {s = s} {p = p} refl | a , ap = go where
       go : _
       go with (stren-∃ a v₀)
-      ... | just (a′ , eqa) = (a′ ⊠ La.sum {s = s} 𝟙) , {!   !}
+      ... | just (𝟙 , eqa) = (La.sum {s = s} 𝟙)
+        , {!   !}
+      ... | just (a′ , eqa) = (a′ ⊠ La.sum {s = s} 𝟙)
+        , {!   !}
     -- default
       ... | nothing = La.sum a
         , λ ρ j →
@@ -398,11 +395,6 @@ module Opt (r : Real) (rp : RealProp r) where
         ∙ sum-cong _+_ (fromℕ 0) {λ j₁ → eval e (ρ , λ _ → j₁) j} (λ i → ap (ρ , λ _ → i) j)
         ∙ (sym (sum-inv _+_ (fromℕ 0) {λ i → eval a (ρ , λ _ → i)} j))
 
-    -- ... | sumₒ refl | a , ap = La.sum a
-    --   , λ ρ j →
-    --     sum-inv _+_ (fromℕ 0) {(λ i₁ → eval e (ρ , λ _ → i₁))} j
-    --     ∙ sum-cong _+_ (fromℕ 0) {λ j₁ → eval e (ρ , λ _ → j₁) j} (λ i → ap (ρ , λ _ → i) j)
-    --     ∙ (sym (sum-inv _+_ (fromℕ 0) {λ i → eval a (ρ , λ _ → i)} j))
 -- sop
     opt (sop x e e₁) with x | opt e | opt e₁
   -- sels
@@ -454,12 +446,12 @@ module Opt (r : Real) (rp : RealProp r) where
       , λ ρ j → ap ρ ((eval e₁ ρ _) ++ j)
     ... | selₒ refl | 𝟙 , ap | i , ip = 𝟙
       , λ ρ j → ap ρ ((eval e₁ ρ _) ++ j)
-    ... | selₒ {s = s} {p} refl | e@((mop {_} {s′} {p′} (imapₒ spq)) u) , ap | i , ip = go
+    ... | selₒ {s = s} {p} refl | eₓ@((mop {_} {s′} {p′} (imapₒ spq)) u) , ap | i , ip = go
       where
       go : _
       go with p ≟ˢ s′
-      ... | no _ = sel e i
-        , λ ρ j → ap ρ (eval e₁ ρ [] ++ j) ∙ cong (eval e ρ) (cong (_++ j) (ip ρ _))
+      ... | no _ = sel eₓ i
+        , λ ρ j → ap ρ (eval e₁ ρ [] ++ j) ∙ cong (eval eₓ ρ) (cong (_++ j) (ip ρ _))
       ... | yes refl with (++-inj₂ {s = p} spq)
       ... | refl rewrite spq = sub u (sub-id ▹ i) , go₁ where
         go₁ : _
@@ -467,7 +459,7 @@ module Opt (r : Real) (rp : RealProp r) where
           ∙ sym (eval-sub u ρ (sub-id ▹ i) j
             ∙ eval-cong u (sub-env-id ▹ λ where [] → sym $ splitP-proj₁ {j = j}) j
             ∙ cong (eval u _) (sym $ splitP-proj₂ {i = eval i _ []}))
-    ... | selₒ {s = s} {p} refl | e@(let′ {r} a b) , ap | i , ip =
+    ... | selₒ {s = s} {p} refl | let′ {r} a b , ap | i , ip =
       let′ a (sel b (i ↑)) , go where
       go : _
       go ρ j =
@@ -491,16 +483,9 @@ module Opt (r : Real) (rp : RealProp r) where
       ap ρ (ix-combine (eval e₁ ρ _) j eq)
         ∙ cong (eval a ρ) (cong (λ t → ix-combine t j eq ) (ip ρ _))
 -- zero-but
-    opt (zero-but i j e₂) with opt e₂ | i ≟ᵉ j
-    ... | a , p | just refl =
-      a , go where
-        go : _
-        go ρ k = (eval-zb e₂ i _ _) ∙ p _ _
-    ... | a , p | nothing = zero-but i j a , go
-      where go : _
-            go ρ k with eval i ρ [] ≟ₚ eval j ρ []
-            ... | yes _ = p ρ k
-            ... | no _ = refl
+    opt (zero-but i j e₂) with (i′ , ip) ← opt i | (j′ , jp) ← opt j | opt e₂ | i′ ≟ᵉ j′
+    ... | a , pa | just refl = a , {!   !}
+    ... | a , pa | nothing = (zero-but i′ j′ a) , {!   !}
 -- let
     opt (let′ e e₁) with opt e | opt e₁
     ... | var v , ap | b , bp = sub b (sub-id ▹ var v)

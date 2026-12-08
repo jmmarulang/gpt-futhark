@@ -13,5 +13,5 @@ open import Relation.Binary.PropositionalEquality
 main : Main
 -- main = run (putStrLn gpt-forward-s)
 -- main = run (putStrLn gpt-loss-s)
-main = run (putStrLn grad-gpt-loss-s)
--- main = run (putStrLn grad-gpt-loss-pp)
+-- main = run (putStrLn grad-gpt-loss-s)
+main = run (putStrLn grad-gpt-loss-pp)

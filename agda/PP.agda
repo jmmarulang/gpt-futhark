@@ -90,11 +90,11 @@ module _ where
   ppx p (imaps {s = s} e) ρ = do
     iv ← fresh-var
     a ← ppx 0 e (ρ , iv)
-    return (pars (does (p >? precImap)) (printf "imaps (%s) λ %s → %s" (shape-args s) iv a))
+    return (pars (does (p >? precImap)) (printf "(imaps (%s) λ %s → %s)" (shape-args s) iv a))
   ppx p (sels {s = s} e e₁) ρ = do
     a ← ppx (1 + precApp) e ρ
     i ← ppx (1 + precApp) e₁ ρ
-    return (pars (does (p >? precApp)) $ printf "sels (%s) %s %s" (shape-args s) a i)
+    return (pars (does (p >? precApp)) $ printf "(sels (%s) %s %s)" (shape-args s) a i)
   ppx p (imap′ e) ρ = do
     iv ← fresh-var
     a ← ppx 0 e (ρ , iv)
@@ -117,7 +117,7 @@ module _ where
   ppx p (sum′ e) ρ = do
     iv ← fresh-var
     a ← ppx 0 e (ρ , iv)
-    return (pars (does (p >? precImap)) (printf "sum λ %s → %s" iv a))
+    return (pars (does (p >? precImap)) (printf "(sum λ %s → %s)" iv a))
 
   ppx p (zero-but e e₁ e₂) ρ = do
     a ← ppx (1 + precApp) e ρ
@@ -138,7 +138,7 @@ module _ where
   ppx p (e ⊞ e₁) ρ = do
     a ← ppx (precAdd) e ρ
     b ← ppx (precAdd) e₁ ρ
-    return (pars (does (p >? precAdd)) $ printf "%s + %s" a b)
+    return (pars (does (p >? precAdd)) $ printf "(%s + %s)" a b)
 
   ppx p (e ⊠ e₁) ρ = do
     a ← ppx (precMul) e ρ

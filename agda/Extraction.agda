@@ -63,7 +63,7 @@ module Extract where
   open Primitives
   open WkSub
 
-  OPT = 20
+  OPT = 30
 
   -- Show Env (e.g. after running grad) where optimisations are applied
   -- to every expression in the list.
@@ -116,10 +116,10 @@ module Extract where
   ... | a | b | c | 𝟘 = ee-sub δ (sub-id ▹ 𝟘)
   ... | a | b | c | 𝟙 = ee-sub δ (sub-id ▹ 𝟙)
   ... | 1 | 1 | c | e = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 1 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 2 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 3 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
-  -- ... | 4 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | 1 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | 2 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | 3 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
+  ... | 4 | b | 1 | e = ee-sub δ (sub-id ▹ inline e)
   ... | a | b | c | e = let′ (inline e) δ
 
   env-replace : Env Γ Δ → (a b : E Δ is) → Env Γ Δ
@@ -233,15 +233,16 @@ module Extract where
     pretty-ee : EE Γ Γ → NamedEnv Γ → String
     pretty-ee e ρ =
       let
-        ee = ee-OPT $ ee-dedup $ ee-OPT e
-        r  = runState (pretty-ee′ ee ρ ρ) 0
+        -- ee = ee-OPT $ ee-dedup $ ee-OPT e
+        r  = runState (pretty-ee′ e ρ ρ) 0
       in proj₂ r
 
     ee-pretty : EE Γ Γ → NamedEnv Γ → String
     ee-pretty e ρ = pretty-ee (ee-clean e) ρ
 
     pretty : E Γ (ar s) → NamedEnv Γ → String
-    pretty e ρ = ee-pretty ({- env-norm-lets $ -} vjp (multiopt e OPT) 𝟙 zero-ee) ρ
+    pretty e ρ = ee-pretty ({- env-norm-lets $ -} vjp e 𝟙 zero-ee) ρ
+    -- pretty e ρ = ee-pretty ({- env-norm-lets $ -} vjp (multiopt e OPT) 𝟙 zero-ee) ρ
 
     seed-pretty : E Γ (ar s) → E Γ (ar s) → NamedEnv Γ → String
     seed-pretty e s ρ = ee-pretty ({- env-norm-lets $ -} vjp e s zero-ee) ρ
