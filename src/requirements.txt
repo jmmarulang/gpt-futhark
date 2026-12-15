@@ -2,5 +2,6 @@ numpy
 python-mnist
 torch
 torchvision
+psutil
 futhark-server
 futhark-data
