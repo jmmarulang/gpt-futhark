@@ -33,7 +33,8 @@ module _ where
   replace (imapb x₁ e) x y | nothing = Lang.imapb x₁ (replace e (x ↑) (y ↑))
   replace (selb x₁ e e₁) x y | nothing = Lang.selb x₁ (replace e x y) (replace e₁ x y)
   replace (sum′ e) x y | nothing = Lang.sum (replace e (x ↑) (y ↑))
-  replace (zero-but e e₁ e₂) x y | nothing = zero-but (replace e x y) (replace e₁ x y) (replace e₂ x y)
+  -- replace (zero-but e e₁ e₂) x y | nothing = zero-but (replace e x y) (replace e₁ x y) (replace e₂ x y)
+  replace (if-else e e₁ e₂ e₃) x y | nothing = if-else (replace e x y) (replace e₁ x y) (replace e₂ x y) (replace e₃ x y)
   replace (bop x₁ e e₁) x y | nothing = bop x₁ (replace e x y) (replace e₁ x y)
   replace (e /ₙ x₁) x y | nothing = scaledown x₁ (replace e x y)
   replace (let′ e e₁) x y | nothing = let′ (replace e x y) (replace e₁ (x ↑) (y ↑))
@@ -54,8 +55,10 @@ module _ where
   replace-let (imapb x e) = Lang.imapb x (replace-let e)
   replace-let (selb x e e₁) = Lang.selb x (replace-let e) (replace-let e₁)
   replace-let (sum′ e) = Lang.sum (replace-let e)
-  replace-let (zero-but e e₁ e₂) =
-    zero-but (replace-let e) (replace-let e₁) (replace-let e₂)
+  -- replace-let (zero-but e e₁ e₂) =
+  --   zero-but (replace-let e) (replace-let e₁) (replace-let e₂)
+  replace-let (if-else e e₁ e₂ e₃) =
+    if-else (replace-let e) (replace-let e₁) (replace-let e₂) (replace-let e₃)
   replace-let (bop x e e₁) = bop x (replace-let e) (replace-let e₁)
   replace-let (e /ₙ x) = scaledown x (replace-let e)
   replace-let (uop x e) = uop x (replace-let e)

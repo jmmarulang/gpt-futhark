@@ -35,15 +35,31 @@ module Eval (r : Real) (rp : RealProp r) where
   lookup v₀ (_ , x) = x
   lookup (there v) (ρ , _) = lookup v ρ
 
-  zbs : (i j : P s) → (P s → R) → R
-  zbs i j f with i ≟ₚ j
-  ... | yes _ = f i
-  ... | no _  = fromℕ 0
+  -- zbs′ : (i j : P s) → (P s → R) → R
+  -- zbs′ i j f with i ≟ₚ j
+  -- ... | yes _ = f i
+  -- ... | no _  = fromℕ 0
+
+  -- zb : (i j : P s) → ⟦ ar p ⟧ˢ → ⟦ ar p ⟧ˢ
+  -- zb i j f with i ≟ₚ j
+  -- ... | yes _ = f
+  -- ... | no _ = K (fromℕ 0)
+
+  ie : (i j : P s) (f g : ⟦ ar p ⟧ˢ) → ⟦ ar p ⟧ˢ
+  ie i j f g with i ≟ₚ j
+  ... | yes _ = f
+  ... | no _ = g
 
   zb : (i j : P s) → ⟦ ar p ⟧ˢ → ⟦ ar p ⟧ˢ
-  zb i j f with i ≟ₚ j
-  ... | yes _ = f
-  ... | no _ = K (fromℕ 0)
+  zb i j f = ie i j f (K $ fromℕ 0)
+
+  zbs : (i j : P s) → (P s → R) → R
+  zbs i j f = zb i j (λ k → f k) i
+
+  -- test : (i j : P s) → (f : P s → R) → zbs i j f ≡ zbs′ i j f
+  -- test i j f with i ≟ₚ j
+  -- ... | yes _ = refl
+  -- ... | no _ = refl
 
   Softmax : ⟦ ar p ⟧ˢ → ⟦ ar p ⟧ˢ
   Softmax {p = p} a = Ar.map (λ x → x ÷ total) exps where
@@ -72,7 +88,7 @@ module Eval (r : Real) (rp : RealProp r) where
   eval (sels e e₁) ρ = K (eval e ρ (eval e₁ ρ []))
   eval (sel′ e e₁) ρ = nest (eval e ρ) (eval e₁ ρ [])
   eval (selb x e e₁) ρ = Ar.selb (eval e ρ) x (eval e₁ ρ [])
-  eval (zero-but e e₁ e₂) ρ = zb (eval e ρ []) (eval e₁ ρ []) (eval e₂ ρ)
+  eval (if-else e e₁ e₂ e₃) ρ = ie (eval e ρ []) (eval e₁ ρ []) (eval e₂ ρ) (eval e₃ ρ)
   eval (let′ e e₁) ρ = eval e₁ (ρ , eval e ρ)
   eval (relu e) ρ = Ar.map (_∨_ 0ᵣ) (eval e ρ)
   eval (𝕚+ e) ρ = Ar.map I+ (eval e ρ)
@@ -157,11 +173,11 @@ module Eval (r : Real) (rp : RealProp r) where
   eval-cong (sel′ e e₁) eq i = eval-cong e eq (eval e₁ _ [] ++ i) ∙ cong (eval e _) (cong (_++ i) (eval-cong e₁ eq []))
   eval-cong (selb x e e₁) eq i = eval-cong e eq (ix-combine (eval e₁ _ []) i x)
                                    ∙ cong (eval e _) (cong (λ t → ix-combine t i x) (eval-cong e₁ eq []))
-  eval-cong (zero-but e e₁ e₂) {ρ}{ν} eq i with eval e ρ [] ≟ₚ eval e₁ ρ [] | eval e ν [] ≟ₚ eval e₁ ν []
+  eval-cong (if-else e e₁ e₂ e₃) {ρ}{ν} eq i with eval e ρ [] ≟ₚ eval e₁ ρ [] | eval e ν [] ≟ₚ eval e₁ ν []
   ... | yes _ | yes _ = eval-cong e₂ eq i
   ... | yes p | no q  = ⊥-elim (q (sym (eval-cong e eq []) ∙ p ∙ eval-cong e₁ eq []))
   ... | no p  | yes q = ⊥-elim (p (eval-cong e eq [] ∙ q ∙ sym (eval-cong e₁ eq [])))
-  ... | no _  | no _  = refl
+  ... | no _  | no _  = eval-cong e₃ eq i
   eval-cong (let′ e e₁) eq i = eval-cong e₁ (eq ▹ eval-cong e eq) i
   eval-cong (relu e) eq i = cong (_∨_ 0ᵣ) (eval-cong e eq i)
   eval-cong (𝕚+ e) eq i = cong I+ (eval-cong e eq i)
@@ -217,13 +233,13 @@ module Eval (r : Real) (rp : RealProp r) where
                              ∙ eval-wk w e ρ (eval e₁ (wk-env w ρ) [] ++ i)
   eval-wk w (selb x e e₁) ρ i = cong (λ t → eval (wk w e) ρ (ix-combine t i x)) (eval-wk w e₁ ρ [])
                                   ∙ eval-wk w e ρ (ix-combine (eval e₁ (wk-env w ρ) []) i x)
-  eval-wk w (zero-but e e₁ e₂) ρ with eval-wk w e ρ [] | eval-wk w e₁ ρ []
+  eval-wk w (if-else e e₁ e₂ e₃) ρ with eval-wk w e ρ [] | eval-wk w e₁ ρ []
                                     | eval (wk w e) ρ [] ≟ₚ eval (wk w e₁) ρ []
                                     | eval e (wk-env w ρ) [] ≟ₚ eval e₁ (wk-env w ρ) []
   ... | p | q | yes r | no rr = ⊥-elim (rr (sym p ∙ r ∙ q))
   ... | p | q | yes r | yes rr = eval-wk w e₂ ρ
   ... | p | q | no r  | yes rr = ⊥-elim (r (p ∙ rr ∙ sym q))
-  ... | p | q | no r  | no rr = λ i → refl
+  ... | p | q | no r  | no rr = eval-wk w e₃ ρ
   eval-wk w (let′ e e₁) ρ = eval-cong (wk (keep w) e₁){ν = ρ , eval e (wk-env w ρ)} (reflᶜ ▹ eval-wk w e ρ)
                             ∙ˢ eval-wk (keep w) e₁ _
   eval-wk w (relu e) ρ = Ar.map-cong (_∨_ 0ᵣ) (eval-wk w e ρ)
@@ -281,14 +297,11 @@ module Eval (r : Real) (rp : RealProp r) where
                                                    ∙ eval-cong e ((sub-env-wks s (skip ⊆-eq) (ρ , λ _ → j)
                                                                    ∙ᶜ sub-env-cong s wk-env-id) ▹ λ _ → refl) i)
                              ∙ sym (sum-inv _+_ (fromℕ 0){λ i₁ → eval e (sub-env s ρ , λ _ → i₁)} i)
-  eval-sub (zero-but e e₁ e₂) ρ s i with eval (sub e s) ρ [] ≟ₚ eval (sub e₁ s) ρ []
-                                       | eval-sub e ρ s [] | eval-sub e₁ ρ s []
-  eval-sub (zero-but e e₁ e₂) ρ s i | no ¬p  | q | w rewrite q | w
-                                                    with eval e (sub-env s ρ) [] ≟ₚ eval e₁ (sub-env s ρ) []
+  eval-sub (if-else e e₁ e₂ e₃) ρ s i with eval (sub e s) ρ [] ≟ₚ eval (sub e₁ s) ρ [] | eval-sub e ρ s [] | eval-sub e₁ ρ s []
+  eval-sub (if-else e e₁ e₂ e₃) ρ s i | no ¬p  | q | w rewrite q | w with eval e (sub-env s ρ) [] ≟ₚ eval e₁ (sub-env s ρ) []
   ... | yes p = ⊥-elim (¬p p)
-  ... | no _ = refl
-  eval-sub (zero-but e e₁ e₂) ρ s i | yes a | q | w rewrite q | w
-                                                    with eval e (sub-env s ρ) [] ≟ₚ eval e₁ (sub-env s ρ) []
+  ... | no _ = eval-sub e₃ ρ s i
+  eval-sub (if-else e e₁ e₂ e₃) ρ s i | yes a | q | w rewrite q | w with eval e (sub-env s ρ) [] ≟ₚ eval e₁ (sub-env s ρ) []
   ... | yes _ = eval-sub e₂ ρ s i
   ... | no ¬q = ⊥-elim (¬q a)
   eval-sub (e ⊞ e₁) ρ s i = cong₂ _+_ (eval-sub e ρ s i) (eval-sub e₁ ρ s i)

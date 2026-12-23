@@ -238,14 +238,24 @@ module _ where
   sop x e e₁ ≟ᵉ _ = nothing
 
   -- zero-but
-  zero-but {s = s} i j e ≟ᵉ zero-but {s = s′} k w u with s ≟ˢ s′
+  -- zero-but {s = s} i j e ≟ᵉ zero-but {s = s′} k w u with s ≟ˢ s′
+  -- ... | no ¬p = nothing
+  -- ... | yes refl = do
+  --   ik ← i ≟ᵉ k
+  --   jw ← j ≟ᵉ w
+  --   eu ← e ≟ᵉ u
+  --   just (cong₃ zero-but ik jw eu)
+  -- zero-but e i j ≟ᵉ _ = nothing
+
+  if-else {s = s} i j e e₁ ≟ᵉ if-else {s = s′} k w u u₁ with s ≟ˢ s′
   ... | no ¬p = nothing
   ... | yes refl = do
     ik ← i ≟ᵉ k
     jw ← j ≟ᵉ w
     eu ← e ≟ᵉ u
-    just (cong₃ zero-but ik jw eu)
-  zero-but e i j ≟ᵉ _ = nothing
+    eu₁ ← e₁ ≟ᵉ u₁
+    just (cong₄ if-else ik jw eu eu₁)
+  if-else i j e e₁ ≟ᵉ _ = nothing
 
   -- let
   let′ {s = s} e e₁ ≟ᵉ let′ {s = s′} u u₁ with s ≟ˢ s′
@@ -277,8 +287,8 @@ module _ where
   count-uses (bop x e e₁) v = (count-uses e v) + (count-uses e₁ v)
   count-uses (mop x e) v = count-uses e (there v)
   count-uses (sop x e e₁) v = count-uses e v + count-uses e₁ v
-  count-uses (zero-but e e₁ e₂) v =
-    count-uses e v + count-uses e₁ v + count-uses e₂ v
+  count-uses (if-else e e₁ e₂ e₃) v =
+    count-uses e v + count-uses e₁ v + count-uses e₂ v + count-uses e₃ v
   count-uses (let′ e e₁) v = count-uses e v + count-uses e₁ (there v)
 
   count-sels : E Γ is → ip ∈ Γ → ℕ
@@ -291,18 +301,18 @@ module _ where
   count-sels (uop x e) v = count-sels e v
   count-sels (bop x e e₁) v = count-sels e v + count-sels e₁ v
   count-sels (mop x e) v = count-sels e (there v)
-  count-sels (zero-but e e₁ e₂) v = count-sels e₂ v
+  count-sels (if-else e e₁ e₂ e₃) v = count-sels e₂ v + count-sels e₁ v
   count-sels (let′ e e₁) v = count-sels e v + count-sels e₁ (there v)
 
-  count-zb : E Γ is → ℕ
-  count-zb (var x) = 0
-  count-zb (kop x) = 0
-  count-zb (uop x e) = count-zb e
-  count-zb (bop x e e₁) = (count-zb e) + (count-zb e₁)
-  count-zb (mop x e) = count-zb e
-  count-zb (sop x e e₁) = (count-zb e) + (count-zb e₁)
-  count-zb (zero-but e e₁ e₂) = 1 + (count-zb e) + (count-zb e₁) + (count-zb e₂)
-  count-zb (let′ e e₁) = (count-zb e) + (count-zb e₁)
+  count-if : E Γ is → ℕ
+  count-if (var x) = 0
+  count-if (kop x) = 0
+  count-if (uop x e) = count-if e
+  count-if (bop x e e₁) = (count-if e) + (count-if e₁)
+  count-if (mop x e) = count-if e
+  count-if (sop x e e₁) = (count-if e) + (count-if e₁)
+  count-if (if-else e e₁ e₂ e₃) = 1 + (count-if e) + (count-if e₁) + (count-if e₂) + (count-if e₃)
+  count-if (let′ e e₁) = (count-if e) + (count-if e₁)
 
   inline : E Γ is → E Γ is
   inline e = norm-lets (inline' e) where
@@ -313,7 +323,7 @@ module _ where
     inline' (bop x e e₁) = bop x (inline' e) (inline' e₁)
     inline' (mop x e) = mop x (inline' e)
     inline' (sop x e e₁) = sop x (inline' e) (inline' e₁)
-    inline' (zero-but e e₁ e₂) = zero-but (inline' e) (inline' e₁) (inline' e₂)
+    inline' (if-else e e₁ e₂ e₃) = if-else (inline' e) (inline' e₁) (inline' e₂) (inline' e₃)
     inline' (let′ e e₁) with a ← (inline' e₁) | count-uses a v₀ | count-sels a v₀ | e
     ... | 0 | _ | _ = sub a (sub-id ▹ (inline' e))
     ... | _ | _ | var v = sub a (sub-id ▹ (var v))

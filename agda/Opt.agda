@@ -59,7 +59,8 @@ module Opt (r : Real) (rp : RealProp r) where
         go ρ k with eval i ρ [] ≟ₚ eval j ρ [] | (cong -_ (ap ρ k))
         ... | yes b | eq = eq
         ... | no b | eq = eq ∙ minus-idʳ
-    ... | ⊟ₒ    | imaps a , ap = imaps (⊟ a) , {!   !}
+    ... | ⊟ₒ    | imaps a , ap = imaps (⊟ a)
+      , λ ρ i → cong -_ (ap ρ i)
     -- default
     ... | ⊟ₒ    | a , ap = ⊟ a
       , λ ρ j → cong -_ (ap ρ j)
@@ -104,6 +105,7 @@ module Opt (r : Real) (rp : RealProp r) where
       , λ ρ j → cong I+ (ap ρ j)
 -- bop
     opt (bop x e e₁) with x | opt e | opt e₁
+  -- add
     ... | ⊞ₒ | 𝟘 , ap | b , bp = b
       , λ ρ j → cong₂ _+_ (ap ρ j) (bp ρ j) ∙ +-neutˡ
     ... | ⊞ₒ | a , ap | 𝟘 , bp = a
@@ -140,9 +142,16 @@ module Opt (r : Real) (rp : RealProp r) where
         ... | no _ = +-neutʳ
       ... | _ | _ = zero-but (var i) (var j) x ⊞ zero-but (var i′) (var j′) x′
         , λ ρ k → cong₂ _+_ (ap ρ k) (bp ρ k)
+    ... | ⊞ₒ | if-else i j a a₁ , ap | b , bp = if-else i j (a ⊞ b) (a₁ ⊞ b)
+      , go where
+      go : _
+      go ρ k rewrite ap ρ k | bp ρ k with eval i ρ [] ≟ₚ eval j ρ []
+      ... | yes _ = refl
+      ... | no _ = refl
     -- default
     ... | ⊞ₒ | a , ap | b , bp = a ⊞ b
       , λ ρ j → cong₂ _+_ (ap ρ j) (bp ρ j)
+  -- mul
     ... | ⊠ₒ | ⊟ a , ap | b , bp = ⊟ (a ⊠ b)
       , λ ρ i → cong₂ _*_ (ap ρ i) (bp ρ i) ∙ minus-*-pushˡ
     ... | ⊠ₒ | 𝟙 , ap | b , bp = b
@@ -172,6 +181,12 @@ module Opt (r : Real) (rp : RealProp r) where
         go ρ k with eval i ρ [] ≟ₚ eval j ρ [] | (ap ρ k) | (bp ρ k)
         ... | yes _ | p′ | q′ rewrite p′ | q′ = refl
         ... | no _ | p′ | q′ rewrite q′ = *-nulʳ
+    ... | ⊠ₒ | a , ap | if-else i j b c , bp = if-else i j (a ⊠ b) (a ⊠ c)
+      , go where
+      go : _
+      go ρ k rewrite ap ρ k | bp ρ k with eval i ρ [] ≟ₚ eval j ρ []
+      ... | yes _ = refl
+      ... | no _ = refl
     -- default
     ... | ⊠ₒ | a , ap | b , bp = a ⊠ b
       , λ ρ j → cong₂ _*_ (ap ρ j) (bp ρ j)
@@ -381,6 +396,11 @@ module Opt (r : Real) (rp : RealProp r) where
         sum-inv _+_ (fromℕ 0) {(λ i₁ → eval e (ρ , λ _ → i₁))} j
         ∙ sum-cong _+_ (fromℕ 0) {λ j₁ → eval e (ρ , λ _ → j₁) j} (λ i → ap (ρ , λ _ → i) j)
         ∙ (sym (sum-inv _+_ (fromℕ 0) {λ i → eval a (ρ , λ _ → i)} j))
+    ... | sumₒ refl | a@(if-else (var v₀) j@(sels js k) b c) , ap = go where
+      go : _
+      go with stren-∃ j v₀
+      ... | just (j′ , eqj) = sub (b ⊟ c) (sub-id ▹ j′) ⊞ La.sum c , {!   !}
+      ... | nothing = La.sum a , {!   !}
     ... | sumₒ {s = s} {p = p} refl | a , ap = go where
       go : _
       go with (stren-∃ a v₀)
@@ -482,10 +502,21 @@ module Opt (r : Real) (rp : RealProp r) where
       , λ ρ j →
       ap ρ (ix-combine (eval e₁ ρ _) j eq)
         ∙ cong (eval a ρ) (cong (λ t → ix-combine t j eq ) (ip ρ _))
--- zero-but
-    opt (zero-but i j e₂) with (i′ , ip) ← opt i | (j′ , jp) ← opt j | opt e₂ | i′ ≟ᵉ j′
-    ... | a , pa | just refl = a , {!   !}
-    ... | a , pa | nothing = (zero-but i′ j′ a) , {!   !}
+-- if-else
+    -- opt (zero-but i j e₂) with (i′ , ip) ← opt i | (j′ , jp) ← opt j | opt e₂ | i′ ≟ᵉ j′
+    -- ... | a , pa | just refl = a , {!   !}
+    -- ... | a , pa | nothing = (zero-but i′ j′ a) , {!   !}
+    opt (if-else i j e₂ e₃) with (i′ , ip) ← opt i | (j′ , jp) ← opt j | opt e₂ | opt e₃ | i′ ≟ᵉ j′
+    ... | a , ap | b , bp | just refl = a , go where
+      go : _
+      go ρ k with eval i ρ [] ≟ₚ eval j ρ []
+      ... | yes _ = ap ρ k
+      ... | no ¬a = ⊥-elim $ ¬a $ ip ρ [] ∙ sym (jp ρ [])
+    ... | a , ap | b , bp | nothing = (if-else i′ j′ a b) , go where
+      go : _
+      go ρ k rewrite ip ρ [] | jp ρ [] with eval i′ ρ [] ≟ₚ eval j′ ρ []
+      ... | yes _ = ap ρ k
+      ... | no ¬a = bp ρ k
 -- let
     opt (let′ e e₁) with opt e | opt e₁
     ... | var v , ap | b , bp = sub b (sub-id ▹ var v)

@@ -15,6 +15,10 @@ module _ where
         → x ≡ x₁ → y ≡ y₁ → z ≡ z₁ → f x y z ≡ f x₁ y₁ z₁
   cong₃ _ refl refl refl = refl
 
+  cong₄ : {X Y Z W K : Set} (f : X → Y → Z → W → K) → ∀ {x x₁ y y₁ z z₁ w w₁}
+        → x ≡ x₁ → y ≡ y₁ → z ≡ z₁ → w ≡ w₁ → f x y z w ≡ f x₁ y₁ z₁ w₁
+  cong₄ _ refl refl refl refl = refl
+
   data BT : Set where
     ℝ  : BT
     ℙ : S → BT
@@ -90,7 +94,6 @@ module _ where
   infixl 10 _⊞_
   infixl 10 _⊟_
   infixl 15 _⊠_
-  -- infixl 15 _⊔_
 
   data Kop : Set where
     𝟘ₒ 𝟙ₒ πₒ : Kop
@@ -133,7 +136,7 @@ module _ where
     mop        : Mop B s p q → E (Γ ▹ ix s) (ar′ p B) → E Γ (ar′ q B)
     sop        : Sop s p q → E Γ (ar′ s B) → E Γ (ix p) → E Γ (ar′ q B)
 
-    zero-but   : E Γ (ix s) → E Γ (ix s) → E Γ (ar p) → E Γ (ar p)
+    if-else   : E Γ (ix s) → E Γ (ix s) → E Γ (ar p) → E Γ (ar p) → E Γ (ar p)
 
     let′       : E Γ (ar s) → E (Γ ▹ ar s) (ar p) → E Γ (ar p)
 
@@ -170,6 +173,8 @@ module _ where
     sop {s = s} {p = p} {q = q} {Γ = Γ} (selₒ refl) b c
   pattern selb {s = s} {p = p} {q = q} a b c =
     sop {s = s} {p = p} {q = q} (selbₒ a) b c
+
+  pattern zero-but {s = s} {p = p} i j a = if-else {s = s} {p = p} i j a 𝟘
 
   imap : E (Γ ▹ ix s) (ar′ p B) → E Γ (ar′ (s ⊗ p) B)
   imap e = imap′ e
@@ -227,7 +232,7 @@ module WkSub where
   wk s (bop x e e₁) = bop x (wk s e) (wk s e₁)
   wk s (mop x e) = mop x (wk (keep s) e)
   wk s (sop x e e₁) = sop x (wk s e) (wk s e₁)
-  wk s (zero-but e e₁ e₂) = zero-but (wk s e) (wk s e₁) (wk s e₂)
+  wk s (if-else e e₁ e₂ e₃) = if-else (wk s e) (wk s e₁) (wk s e₂) (wk s e₃)
   wk s (let′ e e₁) = let′(wk s e) (wk (keep s) e₁)
 
   _∙ʷ_ : Δ ⊆ Ψ → Γ ⊆ Δ → Γ ⊆ Ψ
@@ -287,7 +292,7 @@ module WkSub where
   sub (bop x e e₁) s = bop x (sub e s) (sub e₁ s)
   sub (mop x e) s = mop x (sub e (skeep s))
   sub (sop x e e₁) s = sop x (sub e s) (sub e₁ s)
-  sub (zero-but e e₁ e₂) s = zero-but (sub e s) (sub e₁ s) (sub e₂ s)
+  sub (if-else e e₁ e₂ e₃) s = if-else (sub e s) (sub e₁ s) (sub e₂ s) (sub e₃ s)
   sub (let′ e e₁) s = let′ (sub e s) (sub e₁ (skeep s))
 
   _∙ˢ_ : Sub Δ Ψ → Sub Γ Δ → Sub Γ Ψ
@@ -310,7 +315,8 @@ module WkSub where
   subv-at-id : (v : is ∈ Γ) → subv sub-id v ≡ var v
   subv-at-id v₀ = refl
   subv-at-id {is} {.(Γ ▹ ip)} (there {is = .is} {Γ = Γ} {ip = ip} v)
-    rewrite subv-sdrop {ip = ip} v sub-id | subv-at-id v = cong (var ∘′ there) (wkv-at-eq v)
+    rewrite subv-sdrop {ip = ip} v sub-id | subv-at-id v =
+      cong (var ∘′ there) (wkv-at-eq v)
 
   sub-at-id : (e : E Γ is) → sub e sub-id ≡ e
   sub-at-id (var x) = subv-at-id x
@@ -319,8 +325,8 @@ module WkSub where
   sub-at-id (bop x e e₁) = cong₂ (bop x) (sub-at-id e) (sub-at-id e₁)
   sub-at-id (mop x e) = cong (mop x) (sub-at-id e)
   sub-at-id (sop x e e₁) = cong₂ (sop x) (sub-at-id e) (sub-at-id e₁)
-  sub-at-id (zero-but e e₁ e₂) =
-    cong₃ zero-but (sub-at-id e) (sub-at-id e₁) (sub-at-id e₂)
+  sub-at-id (if-else e e₁ e₂ e₃) =
+    cong₄ if-else (sub-at-id e) (sub-at-id e₁) (sub-at-id e₂) (sub-at-id e₃)
   sub-at-id (let′ e e₁) = cong₂ let′ (sub-at-id e) (sub-at-id e₁)
 
   sub-ε : (e : E ε is) → sub e ε ≡ e
@@ -329,7 +335,6 @@ module WkSub where
   sub-swap : Sub (Γ ▹ is ▹ ip) (Γ ▹ ip ▹ is)
   sub-swap = (sdrop (sdrop sub-id) ▹ var v₀) ▹ var (there v₀)
 
-  -- We are not really using this, but this is a useful function to have.
   open import Data.Maybe
   open import Data.Maybe.Properties
   open import Data.Product hiding (map)
@@ -357,11 +362,12 @@ module WkSub where
     (a , b) ← stren-∃ e v
     (c , d) ← stren-∃ e₁ v
     just (_ , (cong₂ (sop x) b d))
-  stren-∃ (zero-but e e₁ e₂) v = do
+  stren-∃ (if-else e e₁ e₂ e₃) v = do
     (a , b) ← stren-∃ e v
     (c , d) ← stren-∃ e₁ v
     (e , f) ← stren-∃ e₂ v
-    just (_ , cong₃ zero-but b d f)
+    (g , h) ← stren-∃ e₃ v
+    just (_ , cong₄ if-else b d f h)
   stren-∃ (let′ e e₁) v = do
     (a , b) ← stren-∃ e v
     (c , d) ← stren-∃ e₁ (there v)
@@ -380,11 +386,10 @@ module WkSub where
   norm-lets (bop x e e₁) = bop x (norm-lets e) (norm-lets e₁)
   norm-lets (mop x e) = mop x (norm-lets e)
   norm-lets (sop x e e₁) = sop x (norm-lets e) (norm-lets e₁)
-  norm-lets (zero-but e e₁ e₂) =
-    zero-but (norm-lets e) (norm-lets e₁) (norm-lets e₂)
+  norm-lets (if-else e e₁ e₂ e₃) =
+    if-else (norm-lets e) (norm-lets e₁) (norm-lets e₂) (norm-lets e₃)
   norm-lets (let′ e e₁) =
     maybe id (let′ (norm-lets e) (norm-lets e₁)) (stren (norm-lets e₁) v₀)
-
 
 module Syntax where
   open import Data.List as L using (List; []; _∷_)
@@ -826,137 +831,3 @@ module Primitives where
                     in
                     gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ tid pid target
 
-    -- gpt-forwards : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ sl ed ah hd fd vo
-    --             → E Γ (ari sl vo)
-    --             → E Γ $ ar $ (sl ⊗ vo)
-    -- gpt-forwards {sl} {ed} {ah} {hd} {fd} {vo} sc θ ids =
-    --   Let x₀ := (⟨ θ .wp ⟩ ⊞ (pick (θ .wt) ids)) In
-    --   Let x₁ := (m-rmsnorm {s = sl} ⟨ θ .wa ⟩ ⟨ θ .ba ⟩) x₀ In
-    --   Let q  := (map {sl} (linear ⟨ θ .wqry ⟩ ⟨ θ .bqry ⟩)) x₁ In
-    --   Let k  := (map {sl} (linear ⟨ θ .wkey ⟩ ⟨ θ .bkey ⟩)) x₁ In
-    --   Let v  := (map {sl} (linear ⟨ θ .wval ⟩ ⟨ θ .bval ⟩)) x₁ In
-    --   Let sattn := (zipwith₃ {ah} (attn {sl} sc ⟨ θ .mask ⟩))
-    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) q))
-    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) k))
-    --     ((trₗ {sl} {ah}) ((map {sl} (split (θ .att-eq))) v)) In
-    --   Let attn := (map {sl} $ cat (θ .att-eq)) ((trₗ {ah} {sl}) sattn) In
-    --   Let x₂ := x₀ ⊞ ((map {sl} (linear ⟨ θ .wo ⟩ ⟨ θ .bo ⟩)) attn) In
-    --   Let x₃ := (m-rmsnorm {s = sl} ⟨ θ .wm ⟩ ⟨ θ .bm ⟩) x₂ In
-    --   Let x₄ := (map {sl} (linear ⟨ θ .wu ⟩ ⟨ θ .bu ⟩)) x₃ In
-    --   Let rl := gelu x₄ In
-    --   Let x₅ := x₂ ⊞ ((map {sl} (linear ⟨ θ .wd ⟩ ⟨ θ .bd ⟩)) rl) In
-    --   Let x₆ := (m-rmsnorm {s = sl} ⟨ θ .wf ⟩ ⟨ θ .bf ⟩) x₅ In
-    --   (map {sl} (linear ⟨ θ .wc ⟩ ⟨ θ .bc ⟩)) x₆
-
-    -- gpt-forward : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ sl ed ah hd fd vo
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
-    -- gpt-forward {bs = bs} sc θ batch =
-    --   Imap {bs} λ i → gpt-forwards sc ⟨ θ ⟩ʷ (sel ⟨ batch ⟩ i)
-
-    -- cross-entropy : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ sl ed ah hd fd vo
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ $ ar $ bs ⊗ sl
-    -- cross-entropy {sl} {bs = bs} sc θ batch target =
-    --   Let logits := gpt-forward sc θ batch In
-    --   Let x₀ := map {bs} (map {sl} λ x → ⊟ (ln $ softmax x)) logits In
-    --   zipwith {bs}
-    --     (λ x y → Imaps λ i → picks (sel ⟨ x ⟩ i) (sels ⟨ y ⟩ i)) x₀ ⟨ target ⟩
-
-    -- gpt-loss : ∀ {Γ} (sc : ℕ)
-    --             → GPTW Γ sl ed ah hd fd vo
-    --             → E Γ (ari (bs ⊗ sl) vo)
-    --             → E Γ $ ar $ bs ⊗ (sl ⊗ vo)
-    --             → E Γ $ ar []
-    -- gpt-loss {sl} {bs = bs} sc θ batch target =
-    --   Let logits := gpt-forward {bs = bs} sc θ batch In
-    --   Let l := ⟨ target ⟩ ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
-    --   scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
-
-    --   -- Let logits := gpt-forward {bs = bs} sc θ batch In
-    --   -- Let tm := (Imap {bs} λ i → Imap {sl} λ j → Imaps λ k → zero-but (sels (sel ⟨ target ⟩ i) j) k 𝟙) In
-    --   -- Let l := tm ⊠ map {bs} (map {sl} λ x → ⊟ (ln (softmax x))) logits In
-    --   -- scaledown (len sl ℕ.* len bs) (Sum λ i → (sels l i))
-
-    --   -- Let losses := cross-entropy sc θ batch target In mean losses
-
-    -- AH = [ 11100 ] ; HD = [ 22200 ] ; SL = [ 33300 ] ; FD = [ 44400 ] ; SC = 2
-    -- VO = [ 55500 ] ; BS = [ 66600 ] ; ED = [ 246420000 ]
-
-    -- PR : AH * HD ≈ ED
-    -- PR = cons
-
-    -- gpt-forward-e : E _ _
-    -- gpt-forward-e = Lcon (
-    --                 ar (VO ⊗ ED) --wt
-    --               ∷ ar (SL ⊗ ED) --wp
-    --               ∷ ar ED --wa
-    --               ∷ ar ED --ba
-    --               ∷ ar (ED ⊗ ED) --wqry
-    --               ∷ ar (ED ⊗ ED) --wkey
-    --               ∷ ar (ED ⊗ ED) --wval
-    --               ∷ ar (ED ⊗ ED) --wo
-    --               ∷ ar ED --bqry
-    --               ∷ ar ED --bkey
-    --               ∷ ar ED --bval
-    --               ∷ ar ED --bo
-    --               ∷ ar (SL ⊗ SL) --mask
-    --               ∷ ar ED --wm
-    --               ∷ ar ED --bm
-    --               ∷ ar (FD ⊗ ED) --wu
-    --               ∷ ar (ED ⊗ FD) --wd
-    --               ∷ ar FD --bu
-    --               ∷ ar ED --bd
-    --               ∷ ar ED --wf
-    --               ∷ ar ED --bf
-    --               -- ∷ ar (VO ⊗ ED) --wc
-    --               ∷ ar VO --bc
-    --               ∷ ari (BS ⊗ SL) VO --ids
-    --               ∷ []) (ar (BS ⊗ (SL ⊗ VO))) ε
-    --               λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-    --                 wu wd bu bd wf bf bc ids
-    --               → let
-    --                   θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
-    --                         bo mask wm bm wu bu wd bd wf bf wt bc
-    --                 in
-    --                 gpt-forward {sl = SL} {vo = VO} {bs = BS} SC θ ids
-
-    -- gpt-loss-e : E _ _
-    -- gpt-loss-e = Lcon (
-    --                 ar (VO ⊗ ED) --wt
-    --               ∷ ar (SL ⊗ ED) --wp
-    --               ∷ ar ED --wa
-    --               ∷ ar ED --ba
-    --               ∷ ar (ED ⊗ ED) --wqry
-    --               ∷ ar (ED ⊗ ED) --wkey
-    --               ∷ ar (ED ⊗ ED) --wval
-    --               ∷ ar (ED ⊗ ED) --wo
-    --               ∷ ar ED --bqry
-    --               ∷ ar ED --bkey
-    --               ∷ ar ED --bval
-    --               ∷ ar ED --bo
-    --               ∷ ar (SL ⊗ SL) --mask
-    --               ∷ ar ED --wm
-    --               ∷ ar ED --bm
-    --               ∷ ar (FD ⊗ ED) --wu
-    --               ∷ ar (ED ⊗ FD) --wd
-    --               ∷ ar FD --bu
-    --               ∷ ar ED --bd
-    --               ∷ ar ED --wf
-    --               ∷ ar ED --bf
-    --               -- ∷ ar (VO ⊗ ED) --wc
-    --               ∷ ar VO --bc
-    --               ∷ ari (BS ⊗ SL) VO --ids
-    --               ∷ ar ((BS ⊗ SL) ⊗ VO) --target
-    --               ∷ []) (ar []) ε
-    --               λ wt wp wa ba wqry wkey wval wo bqry bkey bval bo mask wm bm
-    --                 wu wd bu bd wf bf bc ids target
-    --               → let
-    --                   θ = gptw PR wt wp wa ba wqry wkey wval wo bqry bkey bval
-    --                         bo mask wm bm wu bu wd bd wf bf wt bc
-    --                 in
-    --                 gpt-loss {sl = SL} {vo = VO} {bs = BS} SC θ ids target

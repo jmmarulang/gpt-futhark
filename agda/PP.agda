@@ -119,11 +119,18 @@ module _ where
     a ← ppx 0 e (ρ , iv)
     return (pars (does (p >? precImap)) (printf "(sum λ %s → %s)" iv a))
 
-  ppx p (zero-but e e₁ e₂) ρ = do
+  -- ppx p (zero-but e e₁ e₂) ρ = do
+  --   a ← ppx (1 + precApp) e ρ
+  --   b ← ppx (1 + precApp) e₁ ρ
+  --   c ← ppx (1 + precApp) e₂ ρ
+  --   return (pars (does (p >? precApp)) $ printf "(zero-but %s %s %s)" a b c)
+
+  ppx p (if-else e e₁ e₂ e₃) ρ = do
     a ← ppx (1 + precApp) e ρ
     b ← ppx (1 + precApp) e₁ ρ
     c ← ppx (1 + precApp) e₂ ρ
-    return (pars (does (p >? precApp)) $ printf "(zero-but %s %s %s)" a b c)
+    d ← ppx (1 + precApp) e₃ ρ
+    return (pars (does (p >? precApp)) $ printf "(if-else %s %s %s %s)" a b c d)
 
   -- ppx p (Lang.slide e x e₁ x₁) ρ = do
   --   a ← ppx (1 + precApp) e ρ

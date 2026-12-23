@@ -325,16 +325,29 @@ module _ where
       -- CHECK
       return (id , printf "(%s F.* %s)" (f b) (g c))
 
-  to-fut (zero-but e e₁ e₂) ρ = do
+  -- to-fut (zero-but e e₁ e₂) ρ = do
+  --   full i ← to-fut e ρ
+  --   f , i ← i []
+  --   full j ← to-fut e₁ ρ
+  --   g , j ← j []
+  --   a ← to-fut e₂ ρ
+  --   return $ full λ k → do
+  --     h , b ← sem-sel-fut a k
+  --     return (id , printf "(if (%s) then %s else zero)"
+  --       (ix-eq (ix-map f i) (ix-map g j)) (h b))
+
+  to-fut (if-else e e₁ e₂ e₃) ρ = do
     full i ← to-fut e ρ
     f , i ← i []
     full j ← to-fut e₁ ρ
     g , j ← j []
     a ← to-fut e₂ ρ
+    c ← to-fut e₃ ρ
     return $ full λ k → do
       h , b ← sem-sel-fut a k
-      return (id , printf "(if (%s) then %s else zero)"
-        (ix-eq (ix-map f i) (ix-map g j)) (h b))
+      t , d ← sem-sel-fut c k
+      return (id , printf "(if (%s) then %s else %s)"
+        (ix-eq (ix-map f i) (ix-map g j)) (h b) (t d))
 
   to-fut (let′ {s = s}{p} e e₁) ρ = do
     n ← fresh-var
