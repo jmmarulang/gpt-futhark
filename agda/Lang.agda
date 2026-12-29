@@ -33,7 +33,7 @@ module _ where
   variable
     Γ Δ Ξ Ψ : Ctx
     is ip iq ir : IS
-    A B  C : BT
+    A B C : BT
 
   data _∈_ : IS → Ctx → Set where
     here  : is ∈ (Γ ▹ is)

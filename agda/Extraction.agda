@@ -20,9 +20,7 @@ module Optimise where
   open import Opt r rp public
 
   doopt : E Γ is → E Γ is
-  doopt e = danger-opt e
-
-    -- (opt e .proj₁)
+  doopt e = opt e
 
   multiopt : E Γ is → ℕ → E Γ is
   multiopt e 0 = e
