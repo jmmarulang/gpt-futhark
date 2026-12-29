@@ -80,9 +80,6 @@ data = np.random.randint(0,vocab_size,(n_seq, seq_size))
 
 # -------------------------------------
 # DEFINE TORCH MODEL
-# If cuda is available, use it. Otherwise use cpu.
-device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
 # Define the model
 config = mt.GPTConfig(n_embd, seq_size, forward_dim, n_head, n_layer, vocab_size, head_dim, elementwise_affine)
 
@@ -166,6 +163,7 @@ pos_batch = (ones * np.arange(0, seq_size - 1, 1)).astype(np.int64)
 
 # We use batch_offsets to avoid adding an extra loop that extracts the batches
 batch_offsets = torch.arange(batch_size, device=device)
+data_t = torch.tensor(data, dtype=torch.long, device=device)
 
 # Compile ahead of time?
 if aot_compile:
@@ -196,7 +194,7 @@ n = seq_size - 1
 # For each batch...
 for step in range(n_batch):
     # Get a batch and a target
-    seqs = torch.tensor(data[(batch_offsets + step * batch_size)], dtype=torch.long, device=device)
+    seqs = data_t[batch_offsets + step * batch_size]
     batch = seqs[:, :n].contiguous()
     target = seqs[:, 1:n+1].contiguous()
 
